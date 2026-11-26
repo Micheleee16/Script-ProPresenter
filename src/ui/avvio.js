@@ -138,14 +138,14 @@ function bindOutput(){
   window.addEventListener('dragover',function(e){e.preventDefault();});
   window.addEventListener('drop',function(e){e.preventDefault();});
   ['bg','sep'].forEach(bindSlot);
-  bindMessage();bindRules();bindOutput();bindViewer();bindSong();bindModes();
+  bindMessage();bindRules();bindFont();bindOutput();bindViewer();bindSong();bindModes();
   const topBar=$('top');
   function onScroll(){topBar.classList.toggle('scrolled',window.scrollY>4);}
   window.addEventListener('scroll',onScroll,{passive:true});onScroll();
   bindResume();
   const draft=draftLoad();
   if(draft)restoreDraft(draft);
-  analyze();restoreImages();
+  analyze();restoreImages();restoreFont();
   const startMode=draft?draft.mode:store('versi.modo');
   if(startMode==='canzoni')setMode('canzoni');
   else if(!draft&&window.matchMedia&&window.matchMedia('(hover:hover)').matches)$('msg').focus();

@@ -56,7 +56,7 @@ await pg.waitForSelector('#c-list .sprev');
 const nSl = await pg.locator('#c-list .sprev .sl').count();
 if (nSl !== 28) fail('l\'anteprima dovrebbe mostrare le 28 slide delle sezioni uniche, ne mostra ' + nSl);
 if (!/SONGS/.test(await pg.locator('#c-list .sl-lb >> nth=0').innerText())) fail('manca SONGS nell\'anteprima');
-if (!(await pg.locator('#c-list .sprev figcaption').first().innerText()).includes('Sure as the sun')) fail('mancano le note nell\'anteprima');
+if (!(await pg.locator('#c-list .sprev figcaption').first().innerText()).includes('SURE AS THE SUN')) fail('mancano le note nell\'anteprima');
 if (await pg.locator('#c-list button.ln').count()) fail('nell\'anteprima non si modificano le righe');
 // riga molto lunga: si segnala con la misura vera
 await pg.click('#c-views [data-v="table"]');

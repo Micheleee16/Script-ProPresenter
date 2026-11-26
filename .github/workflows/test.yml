@@ -27,3 +27,4 @@ jobs:
           node test/ui-layout.mjs
           node test/ui-accessibilita.mjs
           node test/ui-axe.mjs
+          node test/ui-carattere.mjs

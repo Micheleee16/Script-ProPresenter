@@ -4,7 +4,7 @@ let fitCtx2=null,fitCache2={};
 function measureVerse(text,size){
   try{
     fitCtx2=fitCtx2||document.createElement('canvas').getContext('2d');
-    fitCtx2.font=size+'px "'+verseGeometry().font+'","Helvetica Neue",Helvetica,Arial,sans-serif';
+    fitCtx2.font=size+'px "'+slideFontFamily()+'","Helvetica Neue",Helvetica,Arial,sans-serif';
     return fitCtx2.measureText(text).width;
   }catch(e){return approxWidth(text,size);}
 }
@@ -22,9 +22,9 @@ function fitProblem(f){
 // k = posizione della slide nel suo passo (serve solo per scaglionare l'animazione)
 function slideMarkup(sl,label,rl,tag,k){
   const fv=finalVerses(sl),pr=fitProblem(slideFitInfo(sl)),long=!!pr;
-  const body=fv.map(function(v,j){return '<span class="n">'+v[0]+'</span> '+h(v[1])+(j<fv.length-1?' ':'');}).join('');
+  const body=fv.map(function(v,j){return '<span class="n">'+v[0]+'</span> '+h(upper(v[1]))+(j<fv.length-1?' ':'');}).join('');
   const cls='slide'+(long?' long':'');
-  const inner='<span class="stext"><span>'+body+'</span></span><span class="sref">'+h(label)+'</span>'+(fv.length>1?'<span class="tag">2 versetti</span>':'')+(long?'<span class="tag l">'+pr.tag+'</span>':'');
+  const inner='<span class="stext"><span>'+body+'</span></span><span class="sref">'+h(upper(label))+'</span>'+(fv.length>1?'<span class="tag">2 versetti</span>':'')+(long?'<span class="tag l">'+pr.tag+'</span>':'');
   if(tag==='button')return '<button type="button" class="'+cls+'" style="--i:'+Math.min(k,14)+'" aria-label="Ingrandisci: '+h(label)+', versetti '+fv.map(function(v){return v[0];}).join(' e ')+'">'+inner+'</button>';
   return '<div class="'+cls+'">'+inner+'</div>';
 }

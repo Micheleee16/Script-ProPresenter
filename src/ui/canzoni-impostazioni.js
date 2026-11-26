@@ -4,7 +4,7 @@ function hexToRgba(x){const n=parseInt(x.slice(1),16);return [((n>>16)&255)/255,
 function songOpts(){
   const G=state.song,i=G.videoInfo,colors={};
   ['intro','inst','outro'].forEach(function(k){const v=($('c-col-'+k).value||'').toLowerCase();if(v&&v!==COL_DEF[k])colors[k]=hexToRgba(v);});
-  return {video:$('c-video').checked,videoInfo:i&&i.name&&i.name!==VIDEO_STD?i:null,colors:colors};
+  return {video:$('c-video').checked,videoInfo:i&&i.name&&i.name!==VIDEO_STD?i:null,colors:colors,font:fontOpt()};
 }
 function paintVideoInfo(){
   const i=state.song.videoInfo,name=$('c-vname').value.trim()||VIDEO_STD,el=$('c-vinfo');

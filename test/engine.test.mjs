@@ -91,8 +91,8 @@ test('ogni UUID della presentazione è usato una volta sola per cue (nessun dupl
 test('il testo nelle slide è quello ricevuto (nessun testo aggiunto)', () => {
   const r = read(`Romani 6:5-6\n5 ${T('uno')}\n6 ${T('due')}`);
   const s = Buffer.from(pres(r.passages, imgs)).toString('latin1');
-  assert.ok(s.includes(T('uno')) && s.includes(T('due')));
-  assert.ok(s.includes('Romani 6:5-6'));
+  assert.ok(s.includes(T('uno').toUpperCase()) && s.includes(T('due').toUpperCase()));
+  assert.ok(s.includes('ROMANI 6:5-6'));
 });
 
 test('zip STORED valido: CRC e dimensioni corrispondono', () => {

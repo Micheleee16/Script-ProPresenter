@@ -5,9 +5,9 @@ function saveBlob(bytes,name){
   document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},500);
 }
 function build(onlyPro){
-  const r=state.res,rl=rules(),nm=nome(),pro=buildPresentation(r.passages,nm,rl.corto,rl.max,state.img),base=nm.replace(/[\/:\\]/g,'-'),files=[];
+  const r=state.res,rl=rules(),nm=nome(),pro=buildPresentation(r.passages,nm,rl.corto,rl.max,state.img,fontOpt()),base=nm.replace(/[\/:\\]/g,'-'),files=[];
   // rilegge il file appena costruito: se qualcosa non corrisponde al testo previsto, non si scarica
-  const problems=verifyPresentation(pro,r.passages,rl.corto,rl.max,state.img);
+  const problems=verifyPresentation(pro,r.passages,rl.corto,rl.max,state.img,fontOpt());
   if(problems.length)throw new Error(problems[0]);
   if(state.img.bg)files.push({name:MEDIA_ZIP+state.img.bg.name,data:state.img.bg.bytes});
   if(state.img.sep)files.push({name:MEDIA_ZIP+state.img.sep.name,data:state.img.sep.bytes});

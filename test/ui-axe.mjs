@@ -22,6 +22,7 @@ async function run(nome, scheme, prep) {
 for (const scheme of ['light', 'dark']) {
   await run('vuota', scheme, async () => {});
   await run('versetti', scheme, async (pg) => { await pg.fill('#msg', msg); await pg.waitForSelector('button.slide'); await pg.click('#checks-s'); });
+  await run('carattere', scheme, async (pg) => { await pg.click('#f-more > summary'); await pg.locator('#f-file').setInputFiles(new URL('./fixtures/EricaOne-Regular.ttf', import.meta.url).pathname); await pg.waitForFunction(() => document.getElementById('f-rm').hidden === false); });
   await run('ingrandimento', scheme, async (pg) => { await pg.fill('#msg', msg); await pg.waitForSelector('button.slide'); await pg.click('button.slide >> nth=1'); await pg.waitForSelector('dialog.show'); });
   await run('canzoni', scheme, async (pg) => {
     await pg.click('#tab-canzoni');

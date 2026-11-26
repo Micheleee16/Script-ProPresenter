@@ -1,11 +1,11 @@
 // ====================== costruzione della presentazione ======================
 function verseRtf(hdr,vs){
-  vs=finalVerses(vs);
+  vs=finalVerses(vs).map(function(v){return [v[0],upper(v[1])];});
   let s=hdr+'\\f0\\fs80 \\cf2 '+vs[0][0]+'\n\\fs120  '+esc(vs[0][1]),plain=vs[0][0]+' '+vs[0][1];
   for(let i=1;i<vs.length;i++){s+=' \n\\fs80 \\up0 '+vs[i][0]+'\n\\fs120 \\up0 \\\'a0'+esc(vs[i][1]);plain+=' '+vs[i][0]+' '+vs[i][1];}
   return [s+'}',plain];
 }
-function refRtf(hdr,label){return [hdr+'\\f0\\fs160 \\cf2 '+esc(label)+'}',label];}
+function refRtf(hdr,label){label=upper(label);return [hdr+'\\f0\\fs160 \\cf2 '+esc(label)+'}',label];}
 const MEDIA_URL='file:///Users/michele/Documents/ProPresenter/Media/Assets/';
 const MEDIA_ZIP='/Users/michele/Documents/ProPresenter/Media/Assets/';
 function dropNth(b,f,n){let c=-1,out=[];parse(b).forEach(function(x){if(x.f===f){c++;if(c===n)return;}out.push(x);});return ser(out);}
@@ -25,7 +25,7 @@ function setMedia(b,name,w,h){
   return b;
 }
 function PEL(i){return [[10,0],[23,0],[2,0],[1,0],[1,i],[1,0],[13,0]];}
-function buildCue(tpl,name,vs,label,hdr,media){   // media: {name,w,h}, oppure null = nessuna immagine
+function buildCue(tpl,name,vs,label,hdr,media,font){   // media: {name,w,h}, oppure null = nessuna immagine
   let b=remap(tpl);
   b=edit(b,[[2,0]],function(){return te.encode(name);});
   if(vs){
@@ -38,6 +38,7 @@ function buildCue(tpl,name,vs,label,hdr,media){   // media: {name,w,h}, oppure n
   }
   if(media===null){b=dropNth(b,10,1);b=edit(b,[[10,0]],function(x){return dropNth(x,3,0);});}   // nessuna immagine: niente azione di sfondo, niente etichetta
   else if(media)b=setMedia(b,media.name,media.w,media.h);
+  if(font&&vs)b=applyFont(b,font);
   return b;
 }
 /**
@@ -46,9 +47,10 @@ function buildCue(tpl,name,vs,label,hdr,media){   // media: {name,w,h}, oppure n
  * @param {string} nome nome della presentazione
  * @param {number} corto  @param {number} max regole di divisione
  * @param {{bg:Object|null,sep:Object|null}} imgs immagine di sfondo e immagine tra i passi
+ * @param {{postscript:string,family:string}=} font carattere scelto dall'utente (di norma quello del modello)
  * @returns {Uint8Array} il file .pro
  */
-function buildPresentation(passages,nome,corto,max,imgs){
+function buildPresentation(passages,nome,corto,max,imgs,font){
   imgs=imgs||{bg:null,sep:null};
   let top=parse(b64ToBytes(TEMPLATE_B64)),grp=null,i;
   top.forEach(function(x){if(x.f===12&&!grp)grp=x;});
@@ -64,7 +66,7 @@ function buildPresentation(passages,nome,corto,max,imgs){
     if(pi>0&&imgs.sep)nw.push(buildCue(tplSep,'Separatore',null,null,null,imgs.sep));
     groupWith(p.verses,corto,max,p.ov).forEach(function(sl){
       const a=sl[0][0],z=sl[sl.length-1][0];
-      nw.push(buildCue(tplVerse,p.book+' '+p.chap+':'+a+(z!==a?'-'+z:''),sl,p.label,hdr,imgs.bg||null));
+      nw.push(buildCue(tplVerse,p.book+' '+p.chap+':'+a+(z!==a?'-'+z:''),sl,p.label,hdr,imgs.bg||null,font));
     });
   });
   let out=[],ins=false;

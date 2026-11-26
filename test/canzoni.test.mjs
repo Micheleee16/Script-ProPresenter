@@ -208,7 +208,7 @@ test('italiano in maiuscolo nella casella, inglese nelle note, accenti corretti'
   assert.deepEqual(problems, []);
   const s = Buffer.from(bytes).toString('latin1');
   assert.ok(s.includes("LA TUA BONT\\'c0 MI RICORDA CHE\\\n\\'c8 PERCH\\'c9 CI\\'d2 CHE GI\\'c0 PI\\'d9"));
-  assert.ok(s.includes('You\\\'92re good, I\\\'92ve been set free'));
+  assert.ok(s.includes('YOU\\\'92RE GOOD, I\\\'92VE BEEN SET FREE'));
 });
 
 test('la rilettura scopre testi cambiati, slide mancanti o nomi diversi', () => {

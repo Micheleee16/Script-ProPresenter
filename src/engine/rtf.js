@@ -14,6 +14,9 @@ function esc(s){
 }
 
 
+/** Tutto il testo delle slide è in maiuscolo (con le regole dell'italiano). */
+function upper(s){return String(s).toLocaleUpperCase('it');}
+
 // Il contrario di esc(): dal testo RTF di una slide al testo semplice.
 const CPR={};Object.keys(CP).forEach(function(u){CPR[CP[u]]=+u;});
 function rtfPlain(s){

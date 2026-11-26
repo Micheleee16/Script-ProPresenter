@@ -11,7 +11,7 @@ function fitLines(text){
   let n;
   try{
     fitCtx=fitCtx||document.createElement('canvas').getContext('2d');
-    fitCtx.font='700 80px "Helvetica Neue",Helvetica,Arial,sans-serif';
+    fitCtx.font=(state.font?'400 80px "'+FONT_ALIAS+'",':'700 80px ')+'"Helvetica Neue",Helvetica,Arial,sans-serif';
     let words=up.split(/\s+/),cur='';n=1;
     words.forEach(function(w){const t=cur?cur+' '+w:w;if(fitCtx.measureText(t).width>1840&&cur){n++;cur=w;}else cur=t;});
   }catch(e){n=slideFit([text]);}
@@ -21,7 +21,7 @@ function songPreviewHtml(s,r){
   let out='<div class="sprev">';
   r.slides.forEach(function(sl){
     const rows=fitLines(sl.it[0]),long=rows>2;
-    out+='<figure class="sp'+(long?' long':'')+'"><div class="sl"><span class="sl-it">'+h(sl.it[0].toUpperCase())+'</span><span class="sl-lb">SONGS</span>'+(long?'<span class="sl-tag">'+rows+' righe: non entra</span>':'')+'</div><figcaption>'+h(sl.en.join(' / '))+'</figcaption></figure>';
+    out+='<figure class="sp'+(long?' long':'')+'"><div class="sl"><span class="sl-it">'+h(upper(sl.it[0]))+'</span><span class="sl-lb">SONGS</span>'+(long?'<span class="sl-tag">'+rows+' righe: non entra</span>':'')+'</div><figcaption>'+h(upper(sl.en.join(' / ')))+'</figcaption></figure>';
   });
   return out+'</div>';
 }
@@ -215,7 +215,7 @@ function downloadSong(){
   setTimeout(function(){
     try{
       const nm=nome(),o=songOpts(),bytes=buildSongFile(v.blocks,nm,o);
-      const problems=verifySongFile(bytes,v.blocks,{video:o.video});
+      const problems=verifySongFile(bytes,v.blocks,{video:o.video,font:o.font});
       if(problems.length)throw new Error('il controllo finale ha trovato una differenza. '+problems[0]);
       const fname=nm.replace(/[\/:\\]/g,'-')+'.pro';
       saveBlob(bytes,fname);state.done=fname;state.verified=true;toast('Scaricato');

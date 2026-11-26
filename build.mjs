@@ -11,11 +11,11 @@ const rd = (p) => readFileSync(join(ROOT, p), 'utf8');
 // L'ordine conta: ogni file usa le funzioni di quelli che lo precedono.
 export const ENGINE = [
   'protobuf', 'bytes', 'rtf', 'bibbia', 'parser',
-  'raggruppamento', 'presentazione', 'layout', 'verifica', 'canzoni', 'canzone', 'pdf', 'office', 'zip',
+  'raggruppamento', 'carattere', 'presentazione', 'layout', 'verifica', 'canzoni', 'canzone', 'pdf', 'office', 'zip',
 ].map((n) => `src/engine/${n}.js`);
 
 export const UI = [
-  'base', 'anteprima', 'controllo', 'controlli', 'canzoni', 'canzoni-file', 'canzoni-azioni', 'canzoni-impostazioni', 'scarica', 'immagini', 'ingrandimento', 'avvio',
+  'base', 'anteprima', 'controllo', 'controlli', 'canzoni', 'canzoni-file', 'canzoni-azioni', 'canzoni-impostazioni', 'scarica', 'immagini', 'carattere', 'ingrandimento', 'avvio',
 ].map((n) => `src/ui/${n}.js`);
 
 export const TEMPLATE_FILE = 'template/Messaggio_Modena.pro';

@@ -224,7 +224,7 @@ button.slide:focus-visible{outline-offset:3px;border-radius:12px}
 .slide::after{content:"";position:absolute;inset:0;border-radius:12px;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.14);pointer-events:none;transition:box-shadow .25s}
 button.slide:hover::after{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.4)}
 .slide.long::after{box-shadow:inset 0 0 0 3px var(--warn-fill) !important}
-.slide{font-family:"Neue Montreal","Helvetica Neue",Helvetica,Arial,sans-serif;text-shadow:.26cqw .26cqw .26cqw rgba(0,0,0,.75)}
+.slide{font-family:var(--slide-font,"Neue Montreal"),"Neue Montreal","Helvetica Neue",Helvetica,Arial,sans-serif;text-shadow:.26cqw .26cqw .26cqw rgba(0,0,0,.75)}
 /* misure del modello (slide 1920 x 1080): riquadro del versetto, corpo 60 pt, numeri 40 pt, riferimento 80 pt */
 .stext{position:absolute;left:5.815cqw;top:5.253cqw;width:88.37cqw;height:20.855cqw;font-size:3.125cqw;line-height:1.2;text-align:justify;hyphens:manual}
 .slide.long .stext{outline:.15cqw dashed var(--warn-fill);outline-offset:.4cqw}
@@ -289,7 +289,8 @@ select:hover{background-color:var(--fill-2)}
 .sp figcaption{margin-top:7px;font-size:13px;color:var(--muted);overflow-wrap:anywhere;line-height:1.35}
 .sp figcaption::before{content:"Note: ";font-weight:650}
 .sp.blank figcaption::before{content:""}
-.sl{container-type:inline-size;position:relative;aspect-ratio:16/9;border-radius:10px;background:radial-gradient(120% 120% at 50% 0%,var(--slide-a),var(--slide-b));color:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2),0 8px 20px -10px rgba(0,0,0,.55);font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;font-weight:700}
+.sl{container-type:inline-size;position:relative;aspect-ratio:16/9;border-radius:10px;background:radial-gradient(120% 120% at 50% 0%,var(--slide-a),var(--slide-b));color:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2),0 8px 20px -10px rgba(0,0,0,.55);font-family:var(--slide-font,"Helvetica Neue"),"Helvetica Neue",Helvetica,Arial,sans-serif;font-weight:700}
+html[data-customfont] .sl{font-weight:400}
 .sl-it{position:absolute;left:0;right:0;top:0;height:10.8cqw;display:flex;align-items:center;justify-content:center;text-align:center;font-size:4.17cqw;line-height:1.2;padding:0 2cqw;text-shadow:0 1px 3px rgba(0,0,0,.6)}
 .sl-lb{position:absolute;left:0;right:0;top:5.4cqw;height:8.1cqw;display:flex;align-items:center;justify-content:center;font-size:2.6cqw;opacity:.9}
 .sp.long .sl{box-shadow:0 0 0 3px var(--warn-fill)}
@@ -478,3 +479,6 @@ dialog.show::backdrop{opacity:1}
 .checks li .ic{width:17px;height:17px;margin-top:2px;flex:none}
 .checks .ck-ok .ic{color:var(--ok)}.checks .ck-warn .ic{color:var(--warn)}.checks .ck-err .ic{color:var(--err)}
 .checks .dot{width:5px;height:5px;border-radius:50%;background:var(--faint);margin:9px 6px 0 6px;flex:none}
+
+/* ---------- carattere ---------- */
+.f-name{flex:1;min-width:180px;min-height:36px;display:flex;align-items:center;padding:0 12px;border-radius:9px;background:var(--fill);font-size:15px;overflow-wrap:anywhere}

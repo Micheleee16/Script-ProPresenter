@@ -8,6 +8,8 @@ ProPresenter 7:
   (italiano in maiuscolo sulla slide, inglese nelle note, un gruppo per ogni sezione).
   I testi si incollano oppure si caricano da file `.txt`, `.pdf` o Word `.docx` (anche trascinandoli).
 - Il messaggio dei versetti si può caricare anche da una chat esportata da WhatsApp (`.zip` o `.txt`, formati computer, iPhone e Android).
+- Tutto il testo delle slide (versetti, riferimenti, canzoni in italiano e in inglese) è in maiuscolo.
+- Si può caricare un carattere (`.ttf`, `.otf`, `.woff`): l'anteprima lo usa, e il suo nome viene scritto nella presentazione. Per vederlo in ProPresenter il carattere va installato anche su quel computer.
 - Il lavoro in corso si salva da solo nel browser e si riprende alla prossima apertura.
 
 **Per usarla:** apri la pagina pubblicata su GitHub Pages (https://micheleee16.github.io/Script-ProPresenter/), oppure genera il file con `node build.mjs` e aprilo (`dist/Script-Pro.html`). Una volta aperta funziona anche offline.
@@ -20,7 +22,7 @@ src/ui/stile.css      aspetto in stile Apple: caratteri di sistema, superfici ra
                       controlli segmentati e interruttori, colori chiari e scuri, animazioni a molla, telefono
 src/ui/*.js           interfaccia: base (strumenti), anteprima, controllo (riepilogo, schede e barra Scarica),
                       scarica, immagini (si ricordano per la volta dopo), ingrandimento, avvio
-src/engine/*.js       engine (layout.js: misure del modello e righe di testo; canzoni.js e canzone.js per le canzoni, pdf.js e office.js per i file): formato Protocol Buffers, RTF, libri, lettura del messaggio,
+src/engine/*.js       engine (carattere.js: lettura e applicazione di un carattere caricato; layout.js: misure del modello e righe di testo; canzoni.js e canzone.js per le canzoni, pdf.js e office.js per i file): formato Protocol Buffers, RTF, libri, lettura del messaggio,
                       raggruppamento in slide (anche con correzioni a mano), costruzione della presentazione,
                       rilettura finale del file generato, zip
 template/             Messaggio_Modena.pro (versetti) e Canzone_ITA-ENG.pro (canzoni): i modelli originali,
@@ -40,6 +42,7 @@ node test/ui-fumo.mjs         # prova l'interfaccia nel browser (serve Playwrigh
 node test/ui-novita.mjs       # prova bozza, anteprima, annulla, video, colori, file Word e zip
 node test/ui-layout.mjs       # prova l'avviso quando il testo non entra nel riquadro della slide
 node test/ui-accessibilita.mjs # tastiera, nomi dei pulsanti, punti di riferimento
+node test/ui-carattere.mjs    # maiuscolo e carattere caricato: anteprima, scaricamento, ricordo per la volta dopo
 node test/ui-axe.mjs          # controllo automatico di accessibilità (serve: npm install --no-save axe-core@4)
 ```
 

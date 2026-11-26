@@ -64,5 +64,5 @@ test('regressione: la presentazione generata è sempre la stessa (impronta)', ()
   const r = E.readMessage(msg);
   const bytes = loadEngine().buildPresentation(r.passages, 'Prova', 120, 200, { bg: { name: 'Sfondo versi.png' }, sep: { name: 'Ascensione.png' } });
   const h = createHash('sha256').update(bytes).digest('hex');
-  assert.equal(h, '17de7d428be1ba4c3b08b8b5533d7ee1b646407d5e5e16c59b45d8900b811397');
+  assert.equal(h, 'd8124d6e77722c01f527dcffeb477d9078e8f7bb279c381e16e0482c2e6a42f2');
 });

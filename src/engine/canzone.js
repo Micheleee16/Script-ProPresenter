@@ -68,14 +68,15 @@ function songVideoCue(c,info){
   }
   return c;
 }
-function songCue(proto,sl){
+function songCue(proto,sl,font){
   let b=remap(proto);
   if(!sl)return b;
-  const it=sl.it.map(function(l){return l.toUpperCase();}),en=sl.en;
+  const it=sl.it.map(upper),en=sl.en.map(upper);
   const rtf0=latin1Str(pick(b,SONG_IT_PATH.concat([[5,0]]))),hdr=rtf0.split('\\f0\\b')[0];
-  const rtf=hdr+'\\f0\\b\\fs160 \\cf2 '+it.map(esc).join(RTF_BR)+'}';
+  const rtf=hdr+(font?'\\f0\\fs160 \\cf2 ':'\\f0\\b\\fs160 \\cf2 ')+it.map(esc).join(RTF_BR)+'}';   // con un carattere scelto si toglie il grassetto: lo decide il file del carattere
   b=edit(b,SONG_IT_PATH.concat([[5,0]]),function(){return latin1Bytes(rtf);});
   b=edit(b,SONG_IT_PATH.concat([[3,0],[13,0],[1,0],[2,0]]),function(){return it.join('\n').length;});
+  if(font)b=applyFont(b,font);
   const n0=latin1Str(pick(b,SONG_NOTE_PATH)),nh=n0.split('\\f0\\fs')[0];
   const note=nh+'\\f0\\fs48 \\cf2 '+en.map(esc).join(RTF_BR)+'}';
   b=edit(b,SONG_NOTE_PATH,function(){return latin1Bytes(note);});
@@ -86,7 +87,7 @@ function songCue(proto,sl){
  * Costruisce il file .pro di una canzone dal modello "Canzone ITA+ENG".
  * @param {Array} blocks sezioni con le slide (italiano in slide, inglese nelle note)
  * @param {string} nome nome della presentazione
- * @param {Object} opts video di sfondo, colori delle sezioni
+ * @param {Object} opts video di sfondo, colori delle sezioni, carattere scelto ({postscript, family})
  * @returns {Uint8Array}
  */
 function buildSongFile(blocks,nome,opts){
@@ -104,7 +105,7 @@ function buildSongFile(blocks,nome,opts){
     addGroup(ser(h0),[vc]);
   }
   blocks.forEach(function(bl){
-    const cs=bl.blank?[songCue(blank,null)]:bl.slides.map(function(sl){return songCue(lyric,sl);});
+    const cs=bl.blank?[songCue(blank,null)]:bl.slides.map(function(sl){return songCue(lyric,sl,opts.font);});
     addGroup(songHeader(T,bl,opts.colors),cs);
   });
   let out=[],ins=false;
@@ -141,9 +142,12 @@ function verifySongFile(bytes,blocks,opts){
       if(seen[id])problems.push('Una slide di "'+bl.name+'" è duplicata.');seen[id]=1;
       if(bl.blank)return;
       const sl=bl.slides[j];
-      const it=tokens(rtfPlain(latin1Str(pick(c,SONG_IT_PATH.concat([[5,0]]))))),en=tokens(rtfPlain(latin1Str(pick(c,SONG_NOTE_PATH))));
-      if(!sameTokens(it,tokens(sl.it.map(function(l){return l.toUpperCase();}).join(' '))))problems.push('Il testo italiano della slide '+(j+1)+' di "'+bl.name+'" non corrisponde.');
-      if(!sameTokens(en,tokens(sl.en.join(' '))))problems.push('Il testo inglese della slide '+(j+1)+' di "'+bl.name+'" non corrisponde.');
+      const rawIt=rtfPlain(latin1Str(pick(c,SONG_IT_PATH.concat([[5,0]])))),rawEn=rtfPlain(latin1Str(pick(c,SONG_NOTE_PATH)));
+      const it=tokens(rawIt),en=tokens(rawEn);
+      if(rawIt!==upper(rawIt)||rawEn!==upper(rawEn))problems.push('La slide '+(j+1)+' di "'+bl.name+'" non è tutta in maiuscolo.');
+      if(opts.font&&(fontOfElement(c,0)!==opts.font.postscript||fontOfElement(c,1)!==opts.font.postscript))problems.push('La slide '+(j+1)+' di "'+bl.name+'" non usa il carattere scelto.');
+      if(!sameTokens(it,tokens(sl.it.map(upper).join(' '))))problems.push('Il testo italiano della slide '+(j+1)+' di "'+bl.name+'" non corrisponde.');
+      if(!sameTokens(en,tokens(sl.en.map(upper).join(' '))))problems.push('Il testo inglese della slide '+(j+1)+' di "'+bl.name+'" non corrisponde.');
     });
   });
   return problems;

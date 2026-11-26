@@ -83,7 +83,7 @@ function fitVerseSlide(sl, measure) {
   };
   vs.forEach((v, i) => {
     place(measure(String(v[0]), g.verse.numSize) * WIDTH_SAFETY);
-    v[1].split(/\s+/).filter(Boolean).forEach((word) => place(measure(word, g.verse.size) * WIDTH_SAFETY));
+    upper(v[1]).split(/\s+/).filter(Boolean).forEach((word) => place(measure(word, g.verse.size) * WIDTH_SAFETY));
     if (i < vs.length - 1) x += sp;
   });
   const lineH = g.verse.size * LINE_FACTOR;
