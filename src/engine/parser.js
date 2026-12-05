@@ -5,9 +5,18 @@
 //  07/11/2026, 11:00 - Nome:            (file esportato da Android)
 const WA_T='\\d{1,2}:\\d{2}(?::\\d{2})?(?:\\s?[AaPp]\\.?[Mm]\\.?)?',WA_D='\\d{1,2}[\\/.]\\d{1,2}[\\/.]\\d{2,4}';
 const WA=new RegExp('\\['+WA_T+',\\s*'+WA_D+'\\][^:\\n\\[]{0,40}:|\\['+WA_D+',?\\s*'+WA_T+'\\][^:\\n\\[]{0,40}:|^'+WA_D+',?\\s*'+WA_T+'\\s*[-–]\\s[^:\\n\\[]{1,40}:','gm');
-const HEADSRC='^[ \\t«“"]*((?:[1-3]\\s?)?[A-Za-zÀ-ÿ]{2,}\\.?)\\s*(\\d{1,3})\\s*[:,]\\s*(\\d{1,3})?(?:\\s*[-–]\\s*(\\d{1,3}))?';
+const HEADSRC='^[ \\t«“"]*((?:[1-3]\\s?)?[A-Za-zÀ-ÿ]{2,}\\.?)\\s*(\\d{1,3})(?:\\s*[:,]\\s*(\\d{1,3})?(?:\\s*[-–]\\s*(\\d{1,3}))?|([ \\t]*)(?=\\n\\s*\\d{1,3}\\s+\\S))';
+// Due modi di scrivere l'inizio di un passo: "Giovanni 3:16-18" (o "3,16-18") e "Giovanni 3" a capo, con i versetti numerati sotto
+// (gruppo 5 = solo il capitolo: il primo versetto è il numero che segue)
 function norm(t){return t.split(/\s+/).filter(Boolean).join(' ');}
-function cleanText(t){return norm(t).replace(/^[«» ]+|[«» ]+$/g,'');}
+// Toglie le virgolette « » solo se sono rimaste senza la compagna (il versetto cominciava o finiva a metà citazione)
+function cleanText(t){
+  t=norm(t);
+  const open=(t.match(/«/g)||[]).length,close=(t.match(/»/g)||[]).length;
+  if(open>close)t=t.replace(/^[«\s]+/,'');
+  if(close>open)t=t.replace(/[»\s]+$/,'');
+  return t.replace(/^\s+|\s+$/g,'');
+}
 const PUNCT=/[\.;:,!?»”)"’'…]$/;
 
 function findStarts(body,s,e,warn){
@@ -78,7 +87,10 @@ function readMessage(raw){
       const end=i+1<heads.length?heads[i+1].start:t.length;
       let body=t.slice(hd.end,end);
       if(preForLast!==null&&i===heads.length-1)body=preForLast;
-      const chap=parseInt(hd.m[2],10),s=hd.m[3]?parseInt(hd.m[3],10):1,e=hd.m[4]?parseInt(hd.m[4],10):null;
+      const chap=parseInt(hd.m[2],10),chapOnly=hd.m[5]!==undefined;
+      const first=chapOnly?/^\s*(\d{1,3})\s+/.exec(body):null;
+      const s=chapOnly?parseInt(first[1],10):(hd.m[3]?parseInt(hd.m[3],10):1),e=hd.m[4]?parseInt(hd.m[4],10):null;
+      body=body.replace(/^[ \t]*[:.]+[ \t]*/,'');   // "Giovanni 6,35: «…»": i due punti dopo il riferimento non fanno parte del versetto
       body=body.replace(new RegExp('^\\s*'+s+'\\s+'),'');
       let nome=hd.b+' '+chap+':'+s+(e&&e!==s?'-'+e:'');
       const pw=[];   // avvisi del passo: si registrano solo se il passo viene incluso, con il riferimento definitivo
@@ -98,7 +110,7 @@ function readMessage(raw){
       const lab=hd.b+' '+chap+':'+s+(lastn!==s?'-'+lastn:'');
       if(e&&e>s&&verses.length===1){E('Mancano i numeri dei versetti: ne servono '+(e-s+1)+', dal '+s+' al '+e+'. Passo escluso. Testo: "'+verses[0][1].slice(0,60)+'"');return;}
       if(e&&lastn!==e){E('Trovati i versetti dal '+s+' al '+lastn+', ne servono fino al '+e+': controlla il numero davanti al versetto '+(lastn+1)+'. Passo escluso.');return;}
-      if(!e&&verses.length>1){nome=lab;W('Il riferimento non indica l\'ultimo versetto: letti dal '+s+' al '+lastn+'.');}
+      if(!e&&verses.length>1){nome=lab;if(!chapOnly)W('Il riferimento non indica l\'ultimo versetto: letti dal '+s+' al '+lastn+'.');}
       if(verses.some(function(v){return !v[1];})){E('Un versetto è vuoto. Passo escluso.');return;}
       verses.forEach(function(v){if(/\d/.test(v[1]))W('Il versetto '+v[0]+' contiene una cifra: controlla.');});
       const lo=leftover(body,verses);cw+=lo.total;cl+=lo.left;

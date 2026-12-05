@@ -1,6 +1,6 @@
 {
   "name": "script-pro",
-  "version": "2.4.0",
+  "version": "2.4.1",
   "private": true,
   "type": "module",
   "description": "Script Pro: versetti e canzoni in presentazioni ProPresenter (pagina unica, offline).",
