@@ -1,11 +1,45 @@
 // ---------- tema ----------
-const TEMI=['auto','light','dark'];
 function applyTheme(m){
-  const root=document.documentElement,b=$('theme');
+  const root=document.documentElement,g=$('theme');
   if(m==='light'||m==='dark')root.setAttribute('data-theme',m);else root.removeAttribute('data-theme');
-  b.innerHTML=ICON[m==='light'?'sun':(m==='dark'?'moon':'auto')];
-  const lbl={auto:'Tema automatico',light:'Tema chiaro',dark:'Tema scuro'}[m];
-  b.setAttribute('aria-label',lbl+'. Tocca per cambiare.');b.title=lbl;b.setAttribute('data-m',m);
+  g.setAttribute('data-m',m);
+  qsa('button',g).forEach(function(b){b.setAttribute('aria-checked',b.getAttribute('data-m')===m?'true':'false');});
+}
+
+// ---------- pannello delle impostazioni ----------
+let sheetTimer=null;
+function openSettings(){
+  const d=$('settings');if(!d.showModal||d.open)return;
+  clearTimeout(sheetTimer);
+  d.showModal();$('gear').setAttribute('aria-expanded','true');
+  requestAnimationFrame(function(){requestAnimationFrame(function(){d.classList.add('show');});});
+}
+function closeSettings(){
+  const d=$('settings');if(!d.open)return;
+  d.classList.remove('show');$('gear').setAttribute('aria-expanded','false');
+  clearTimeout(sheetTimer);
+  sheetTimer=setTimeout(function(){if(d.open)d.close();$('gear').focus();},reduced()?0:420);
+}
+function bindSettings(){
+  const d=$('settings');
+  $('gear').innerHTML=ICON.gear;$('gear').setAttribute('aria-expanded','false');
+  $('gear').addEventListener('click',openSettings);
+  $('set-close').addEventListener('click',closeSettings);
+  d.addEventListener('cancel',function(e){e.preventDefault();closeSettings();});
+  d.addEventListener('click',function(e){if(e.target===d)closeSettings();});
+  // tema: tre scelte; con le frecce si passa dall'una all'altra
+  const bs=qsa('#theme button');
+  bs.forEach(function(b,i){
+    b.addEventListener('click',function(){const m=b.getAttribute('data-m');applyTheme(m);store('versi.tema',m==='auto'?null:m);});
+    b.addEventListener('keydown',function(e){
+      if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
+      e.preventDefault();const n=bs[(i+(e.key==='ArrowRight'?1:bs.length-1))%bs.length];n.focus();n.click();
+    });
+  });
+  // icone dei pulsanti
+  qsa('.tool-ic').forEach(function(el){el.innerHTML=ICON[el.getAttribute('data-ic')]||'';});
+  qs('.drop-ic').innerHTML=ICON.upload;
+  ['rm-bg','rm-sep','f-rm'].forEach(function(id){$(id).innerHTML=ICON.trash;});
 }
 
 // ---------- versetti o canzoni ----------
@@ -15,8 +49,8 @@ function setMode(m){
   qsa('.m-canzoni').forEach(function(el){el.hidden=m!=='canzoni';});
   $('tab-bibbia').setAttribute('aria-selected',m==='bibbia'?'true':'false');
   $('tab-canzoni').setAttribute('aria-selected',m==='canzoni'?'true':'false');
-  $('hero-t').textContent=m==='canzoni'?'Canzoni':'Versetti';
   state.done=null;
+  replay($('work'),'swap');
   if(!state.nameTouched){
     const t=state.song.model&&state.song.model.title;
     $('nome').value=m==='canzoni'?(t?t+' - ITA + ENG':'Canzone - ITA + ENG'):defaultName();
@@ -123,10 +157,6 @@ function bindOutput(){
   $('dlbtn').addEventListener('click',function(){download(false);});
   $('dlpro').addEventListener('click',function(){download(true);});
   bindEdit();
-  $('theme').addEventListener('click',function(){
-    const cur=$('theme').getAttribute('data-m')||'auto',nx=TEMI[(TEMI.indexOf(cur)+1)%TEMI.length];
-    applyTheme(nx);store('versi.tema',nx==='auto'?null:nx);
-  });
 }
 
 // ---------- avvio ----------
@@ -138,7 +168,7 @@ function bindOutput(){
   window.addEventListener('dragover',function(e){e.preventDefault();});
   window.addEventListener('drop',function(e){e.preventDefault();});
   ['bg','sep'].forEach(bindSlot);
-  bindMessage();bindRules();bindFont();bindOutput();bindViewer();bindSong();bindModes();
+  bindSettings();bindMessage();bindRules();bindFont();bindOutput();bindViewer();bindSong();bindModes();
   const topBar=$('top');
   function onScroll(){topBar.classList.toggle('scrolled',window.scrollY>4);}
   window.addEventListener('scroll',onScroll,{passive:true});onScroll();

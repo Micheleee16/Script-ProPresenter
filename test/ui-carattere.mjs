@@ -7,6 +7,8 @@ const url = 'file://' + fileURLToPath(new URL('../dist/Script-Pro.html', import.
 const fontPath = fileURLToPath(new URL('./fixtures/EricaOne-Regular.ttf', import.meta.url));
 const b = await chromium.launch(); const ctx = await b.newContext({ acceptDownloads: true, reducedMotion: 'reduce' }); const pg = await ctx.newPage();
 const errori = []; const fail = (m) => errori.push(m);
+const apri = async () => { await pg.click('#gear'); await pg.waitForSelector('#settings.show'); await pg.waitForTimeout(450); };
+const chiudi = async () => { await pg.click('#set-close'); await pg.waitForFunction(() => !document.getElementById('settings').open); };
 pg.on('pageerror', (e) => fail('pageerror: ' + e.message));
 await pg.goto(url);
 await pg.fill('#msg', 'Romani 6:5-6\n5 Testo di prova uno è ciò\n6 Testo di prova due');
@@ -19,7 +21,7 @@ if (rif !== 'ROMANI 6:5-6') fail('il riferimento non è in maiuscolo: ' + rif);
 
 // carattere del modello di partenza
 if (!/Neue Montreal/.test(await pg.locator('#f-name').textContent())) fail('manca il carattere del modello');
-await pg.click('#f-more > summary');
+await apri();
 
 // carattere non valido
 await pg.locator('#f-file').setInputFiles({ name: 'finto.ttf', mimeType: 'font/ttf', buffer: Buffer.from('non sono un carattere') });
@@ -34,6 +36,7 @@ const fam = await pg.locator('button.slide').first().evaluate((el) => getCompute
 if (!/^"?SPCarattere/.test(fam)) fail('l\'anteprima non usa il carattere scelto: ' + fam);
 if (!(await pg.evaluate(() => document.fonts.check('40px SPCarattere')))) fail('il carattere non è caricato');
 if (!/EricaOne-Regular/.test(await pg.locator('#f-info').textContent())) fail('manca il nome per ProPresenter');
+await chiudi();
 
 // il file scaricato usa il carattere e il testo maiuscolo
 const [d1] = await Promise.all([pg.waitForEvent('download'), pg.click('#dlbtn')]);
@@ -57,7 +60,7 @@ if (!s2.includes('fonttbl\\f0\\fnil\\fcharset0 EricaOne-Regular;')) fail('la can
 if (!s2.includes('SURE AS THE SUN')) fail('le note della canzone non sono in maiuscolo');
 
 // si toglie e torna quello del modello
-await pg.click('#tab-bibbia'); await pg.click('#f-rm');
+await pg.click('#tab-bibbia'); await apri(); await pg.click('#f-rm'); await chiudi();
 await pg.waitForFunction(() => /Neue Montreal/.test(document.getElementById('f-name').textContent));
 if (await pg.evaluate(() => document.documentElement.getAttribute('data-customfont'))) fail('data-customfont dovrebbe sparire');
 const [d3] = await Promise.all([pg.waitForEvent('download'), pg.click('#dlbtn')]);

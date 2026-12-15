@@ -37,7 +37,7 @@ export function buildHtml() {
   // si usano funzioni, non stringhe, per evitare che "$&" nel codice sia interpretato da replace()
   const version = JSON.parse(rd('package.json')).version;
   return rd('src/index.html')
-    .replace('@@VERSIONE@@', () => version)
+    .replaceAll('@@VERSIONE@@', () => version)
     .replace('@@STILE@@\n', () => '')
     .replace('<style>\n', () => '<style>\n' + rd('src/ui/stile.css'))
     .replace('<script>\n@@SCRIPT@@\n', () => script + '\n');

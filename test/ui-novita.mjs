@@ -11,6 +11,8 @@ const fx = (n) => readFileSync(FX(n), 'utf8');
 
 const b = await chromium.launch(); const ctx = await b.newContext({ acceptDownloads: true }); const pg = await ctx.newPage();
 const errori = []; const fail = (m) => errori.push(m);
+const apri = async () => { await pg.click('#gear'); await pg.waitForSelector('#settings.show'); await pg.waitForTimeout(450); };
+const chiudi = async () => { await pg.click('#set-close'); await pg.waitForFunction(() => !document.getElementById('settings').open); };
 pg.on('pageerror', (e) => fail('pageerror: ' + e.message)); pg.on('console', (m) => m.type() === 'error' && fail('console: ' + m.text()));
 await pg.goto(url);
 const attesa = (ms) => pg.waitForTimeout(ms);
@@ -95,10 +97,11 @@ if (!/Taste and See/.test(await pg.locator('#resume-t').innerText())) fail('il b
 if ((await nCard()) !== 20) fail('la bozza non ha riportato l\'ordine modificato: ' + (await nCard()));
 
 // video diverso e colori
-await pg.click('#c-more summary');
+await apri();
 await pg.fill('#c-vname', 'Mio sfondo.mov');
 if (!/del modello/.test(await pg.locator('#c-vinfo').innerText())) fail('manca la nota sul video senza durata');
 await pg.fill('#c-col-intro', '#ff0000');
+await chiudi();
 const bytes = await scarica();
 const top = E.parse(bytes), cues = {}; top.filter((x) => x.f === 13).forEach((x) => { cues[Buffer.from(E.path(x.v, 1, 1)).toString()] = x.v; });
 const g0 = E.parse(top.filter((x) => x.f === 12)[0].v);
@@ -111,10 +114,11 @@ if (rgb[0] !== 255 || rgb[1] !== 0 || rgb[2] !== 0) fail('il colore dell\'Intro 
 await attesa(300); await pg.reload(); await pg.waitForSelector('#c-list .pc');
 if ((await pg.inputValue('#c-vname')) !== 'Mio sfondo.mov') fail('il video scelto non è stato ricordato');
 if ((await pg.inputValue('#c-col-intro')) !== '#ff0000') fail('il colore scelto non è stato ricordato');
-await pg.click('#c-more summary');
+await apri();
 await pg.click('#c-col-reset');
 if ((await pg.inputValue('#c-col-intro')) !== '#999999') fail('Ripristina i colori non funziona');
 await pg.fill('#c-vname', 'Sfondo 1.mov');
+await chiudi();
 
 // Word per l'italiano
 await pg.click('#c-clear');

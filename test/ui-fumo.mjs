@@ -10,6 +10,8 @@ const msg = 'Romani 6:5-6\n5 Testo di prova uno\n6 Testo di prova due\n\nAtti 2:
 
 const b = await chromium.launch(); const ctx = await b.newContext({ acceptDownloads: true }); const pg = await ctx.newPage();
 const errori = []; const fail = (m) => errori.push(m);
+const apri = async () => { await pg.click('#gear'); await pg.waitForSelector('#settings.show'); await pg.waitForTimeout(450); };
+const chiudi = async () => { await pg.click('#set-close'); await pg.waitForFunction(() => !document.getElementById('settings').open); };
 pg.on('pageerror', (e) => fail('pageerror: ' + e.message)); pg.on('console', (m) => m.type() === 'error' && fail('console: ' + m.text()));
 await pg.goto(url);
 
@@ -60,11 +62,13 @@ await pg.fill('#msg', msg);
 await pg.waitForFunction(() => !document.querySelector('.pc.has-warn'));
 
 // immagini: si caricano, compaiono i riquadri, si tolgono
+await apri();
 await pg.setInputFiles('#f-bg', { name: 'Sfondo prova.png', mimeType: 'image/png', buffer: PNG });
 await pg.waitForSelector('#slot-bg.filled');
 if (!(await pg.locator('#plist.bg-on').count())) fail('lo sfondo non è applicato all\'anteprima');
 await pg.click('#rm-bg');
 if (await pg.locator('#slot-bg.filled').count()) fail('lo sfondo non è stato tolto');
+await chiudi();
 
 // scarica
 const [dl] = await Promise.all([pg.waitForEvent('download'), pg.click('#dlbtn')]);
@@ -73,8 +77,11 @@ if (!/\.pro$/.test(dl.suggestedFilename())) fail('nome file inatteso: ' + dl.sug
 if (!/controllato/.test(await pg.locator('#dlstatus').innerText())) fail('manca la conferma della rilettura del file');
 
 // tema: cambia e resta valido
-await pg.click('#theme');
-if (!(await pg.locator('#theme').getAttribute('data-m'))) fail('il pulsante del tema non risponde');
+await apri();
+await pg.click('#theme [data-m="dark"]');
+if ((await pg.locator('#theme').getAttribute('data-m')) !== 'dark' || (await pg.evaluate(() => document.documentElement.dataset.theme)) !== 'dark') fail('il tema non risponde');
+await pg.click('#theme [data-m="auto"]');
+await chiudi();
 
 // svuota: torna allo stato vuoto
 await pg.click('#clear');

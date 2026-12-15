@@ -12,14 +12,21 @@ ProPresenter 7:
 - Si può caricare un carattere (`.ttf`, `.otf`, `.woff`): l'anteprima lo usa, e il suo nome viene scritto nella presentazione. Per vederlo in ProPresenter il carattere va installato anche su quel computer.
 - Il lavoro in corso si salva da solo nel browser e si riprende alla prossima apertura.
 
+**Come è fatta la pagina:** sul computer il testo sta a sinistra (1 Messaggio, 3 Scarica) e le slide a destra (2 Slide);
+sul telefono tutto è in colonna con il pulsante Scarica sempre in basso. L'icona ⚙︎ in alto a destra apre il pannello
+delle impostazioni: immagini, carattere, divisione dei versetti, video e colori delle canzoni, tema chiaro o scuro.
+
+**Versione di emergenza:** la 2.4.1, con l'interfaccia di prima, resta sempre online in
+https://micheleee16.github.io/Script-ProPresenter/emergenza/ (copia nella cartella `emergenza/`, da non modificare).
+
 **Per usarla:** apri la pagina pubblicata su GitHub Pages (https://micheleee16.github.io/Script-ProPresenter/), oppure genera il file con `node build.mjs` e aprilo (`dist/Script-Pro.html`). Una volta aperta funziona anche offline.
 
 ## Struttura
 
 ```
 src/index.html        struttura della pagina (con due segnaposto: stile e script)
-src/ui/stile.css      aspetto in stile Apple: caratteri di sistema, superfici raggruppate, barre traslucide,
-                      controlli segmentati e interruttori, colori chiari e scuri, animazioni a molla, telefono
+src/ui/stile.css      aspetto in stile Apple: due colonne sul computer, una sul telefono, pannello impostazioni laterale,
+                      superfici raggruppate, vetro traslucido, controlli segmentati, chiaro e scuro, animazioni a molla
 src/ui/*.js           interfaccia: base (strumenti), anteprima, controllo (riepilogo, schede e barra Scarica),
                       scarica, immagini (si ricordano per la volta dopo), ingrandimento, avvio
 src/engine/*.js       engine (carattere.js: lettura e applicazione di un carattere caricato; layout.js: misure del modello e righe di testo; canzoni.js e canzone.js per le canzoni, pdf.js e office.js per i file): formato Protocol Buffers, RTF, libri, lettura del messaggio,
