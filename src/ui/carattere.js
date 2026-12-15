@@ -11,7 +11,8 @@ function paintFont(){
   const f=state.font,root=document.documentElement;
   if(f){root.style.setProperty('--slide-font','"'+FONT_ALIAS+'"');root.setAttribute('data-customfont','1');}
   else{root.style.removeProperty('--slide-font');root.removeAttribute('data-customfont');}
-  $('f-name').textContent=f?f.family+(f.style&&!/^regular$/i.test(f.style)?' '+f.style:'')+'  ·  '+f.fileName:'Quello del modello ('+verseGeometry().font+')';
+  $('f-name').textContent=f?f.family+(f.style&&!/^regular$/i.test(f.style)?' '+f.style:''):verseGeometry().font;
+  $('f-name').title=f?f.fileName:'';
   $('f-rm').hidden=!f;$('f-pick').textContent=f?'Cambia':'Scegli';
   $('f-info').textContent=f
     ?'Nella presentazione il carattere si chiama "'+f.postscript+'": per vederlo in ProPresenter va installato anche su quel computer (su Mac: doppio clic sul file e "Installa"). Il grassetto delle canzoni si toglie: lo decide il file.'
