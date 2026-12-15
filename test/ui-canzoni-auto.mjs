@@ -72,6 +72,19 @@ if ((await pg.inputValue('#c-it')).includes('{?')) fail('le lettere non sono sta
 if (await pg.locator('#c-list .fx-inline').count()) fail('dopo le conferme il riquadro deve sparire');
 if (!(await pg.locator('#fx-it').isHidden())) fail('anche il riquadro a sinistra deve sparire');
 
+// ---- slide vuota tra due gruppi
+await pg.click('#c-clear');
+await incolla('c-it', IT2); await incolla('c-en', EN2); await attendi();
+await pg.click('#c-list li >> nth=0 >> .gap-add'); await attendi();
+const nomiV = await pg.evaluate(() => [...document.querySelectorAll('#c-list .pc h3')].map((h) => h.textContent));
+if (nomiV.join('|') !== 'Verse 1|Slide vuota|Chorus|Tag') fail('la slide vuota non è stata aggiunta dopo Verse 1: ' + nomiV.join('|'));
+if ((await pg.locator('#ackwrap').isVisible()) && !(await pg.isChecked('#ack'))) await pg.click('#ackwrap');
+const [dl] = await Promise.all([pg.waitForEvent('download'), pg.click('#dlbtn')]);
+await pg.waitForFunction(() => document.getElementById('dlbtn').dataset.state === 'done');
+if (!/controllato/.test(await pg.locator('#dlstatus').innerText())) fail('il file con la slide vuota non ha passato la rilettura: ' + (await pg.locator('#dlstatus').innerText()));
+await pg.click('#c-list .pc.blank >> button[data-act="del"]'); await attendi();
+if (await pg.locator('#c-list .pc.blank').count()) fail('la slide vuota non si toglie');
+
 // la bozza ricorda le divisioni automatiche
 await pg.click('#c-clear');
 await incolla('c-it', IT); await incolla('c-en', EN); await attendi(); await pg.waitForTimeout(700);

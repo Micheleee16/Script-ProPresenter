@@ -322,6 +322,16 @@ input:focus-visible+.sw{outline:3px solid var(--accent-ring);outline-offset:2px}
 
 /* ---------- elenco dei passi ---------- */
 .plist{display:grid;margin-top:12px;gap:14px}
+#c-list{gap:0}
+#c-list>li{position:relative;padding-bottom:30px}
+#c-list>li:last-child{padding-bottom:0}
+.gap-add{position:absolute;left:50%;bottom:3px;transform:translateX(-50%);display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 11px 0 8px;border:0;border-radius:12px;background:transparent;color:var(--muted);font-size:12.5px;font-weight:560;transition:background .2s,color .2s}
+.gap-add svg{width:13px;height:13px}
+#c-list>li:hover .gap-add{color:var(--ink)}
+.gap-add:hover{background:var(--fill);color:var(--accent-text)}
+#c-list>li:last-child .gap-add{position:static;transform:none;margin:8px auto 0;display:flex}
+.pc.song.blank{padding-top:12px;padding-bottom:12px}
+.pc.song.blank .pc-h{margin-bottom:0}
 .pitem.enter{animation:rise .65s var(--ease) var(--d,0ms) backwards}
 .sep{display:flex;align-items:center;gap:12px;padding:0 6px 14px;color:var(--muted);font-size:12.5px}
 .sep::after{content:"";flex:1;height:.5px;background:var(--sep-2)}

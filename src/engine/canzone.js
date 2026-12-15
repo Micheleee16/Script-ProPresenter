@@ -31,6 +31,8 @@ function songHeader(T,block,colors){
   if(type==='verse'){protoName=block.name==='Verse 1'?'Verse 1':'Verse 2';keepLink=block.name==='Verse 1';}
   else if(type==='prechorus'||type==='chorus'||type==='bridge'||type==='tag'){protoName=SEC_TYPES[type];keepLink=name===protoName;}
   else{protoName='Tag';color=(colors&&colors[type])||(type==='outro'?null:SONG_COLOR_GREY);}
+  // la slide vuota aggiunta tra due gruppi: un gruppo grigio a sé, chiamato «Slide vuota»
+  if(type==='blank')color=SONG_COLOR_GREY;
   let g=T.groupNamed(protoName,keepLink);
   if(g<0)g=T.groupNamed('Verse 1',false);
   const fields=parse(parse(T.groups[g])[0].v),out=[];

@@ -1,5 +1,5 @@
 // ---------- canzoni ----------
-const SONG_COL={verse:'#5aa9ff',prechorus:'#cc298c',chorus:'#b04dff',bridge:'#3fc1e6',outro:'#d33a3a',tag:'#d33a3a',intro:'#9aa3ad',inst:'#9aa3ad'};
+const SONG_COL={blank:'#c7cbd1',verse:'#5aa9ff',prechorus:'#cc298c',chorus:'#b04dff',bridge:'#3fc1e6',outro:'#d33a3a',tag:'#d33a3a',intro:'#9aa3ad',inst:'#9aa3ad'};
 const BLANK_TYPES={intro:1,inst:1,tag:1};
 
 // Quante righe occuperà una riga italiana sulla slide: si misura con il carattere vero (Helvetica Neue Bold 80)
@@ -139,7 +139,7 @@ function songView(G){
   G.auto=G.auto||[];
   let m=G.model,blocks=[],items=[],errors=[],slides=0,nWarn=0,nMis=0,misSig=[],seen={};
   G.order.forEach(function(o,i){
-    const s=m.secs[o.key],r=sectionSlides(s),notes=[],first=!seen[o.key];seen[o.key]=1;
+    const s=m.secs[o.key],r=sectionSlides(s),notes=[],first=!seen[o.key]||o.key==='blank';seen[o.key]=1;
     if(first){
       G.auto.forEach(function(a,ai){
         if(a.key!==o.key)return;
@@ -244,7 +244,8 @@ function songCardHtml(c){
   const body=c.r.blank?'':(c.first?(state.song.vista==='preview'?songPreviewHtml(s,c.r):songPairsHtml(s,c.r)):'<p class="same">Come la prima «'+h(s.name)+'»</p>');
   const notes=(c.notes.length?'<ul class="notes">'+c.notes.map(noteHtml).join('')+'</ul>':'')+(c.first?songFixInline(s):'');
   const cls=c.notes.some(function(n){return n.k==='e';})?' err':(c.notes.some(function(n){return n.k!=='a';})?' has-warn':'')+(c.first?'':' copy');
-  return '<article class="pc song'+cls+'" style="--sc:'+(SONG_COL[s.type]||'#9aa3ad')+'"><header class="pc-h"><h3>'+h(s.name)+'</h3><span class="meta">'+meta+'</span>'+acts+'</header>'+notes+body+'</article>';
+  const gap='<button type="button" class="gap-add" data-act="blank-after" aria-label="Aggiungi una slide vuota dopo «'+h(s.name)+'»" title="Aggiungi una slide vuota qui">'+ICON.plus+'<span>Slide vuota</span></button>';
+  return '<article class="pc song'+cls+(s.type==='blank'?' blank':'')+'" style="--sc:'+(SONG_COL[s.type]||'#9aa3ad')+'"><header class="pc-h"><h3>'+h(s.name)+'</h3><span class="meta">'+meta+'</span>'+acts+'</header>'+notes+body+'</article>'+gap;
 }
 
 function renderSong(){
@@ -282,7 +283,7 @@ function renderSong(){
   // aggiungere sezioni, cambiare ordine
   let sel=$('c-add'),keep=sel.value,opts='';
   Object.keys(m.secs).forEach(function(k){opts+='<option value="'+h(k)+'">'+h(m.secs[k].name)+'</option>';});
-  ['intro','inst','tag'].forEach(function(k){if(!m.secs[k])opts+='<option value="'+k+'">'+h(secName(k,0))+'</option>';});
+  ['intro','inst','tag','blank'].forEach(function(k){if(!m.secs[k])opts+='<option value="'+k+'">'+h(secName(k,0))+'</option>';});
   if(sel._o!==opts){sel.innerHTML=opts;sel._o=opts;if(keep)sel.value=keep;}
   const curKeys=G.order.map(function(o){return o.key;}).join(',');
   const arr=m.arrangement,arrKeys=arr?arr.keys.join(','):'';

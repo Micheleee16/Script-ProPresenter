@@ -2,7 +2,7 @@
 // ====================== canzoni: lettura dei testi ======================
 // Si leggono due testi (italiano e inglese), ciascuno diviso in sezioni (Verse 1, Chorus, Bridge…).
 // Non si traduce e non si corregge niente: si riordinano solo le righe ricevute.
-const SEC_TYPES={verse:'Verse',prechorus:'PreChorus',chorus:'Chorus',bridge:'Bridge',outro:'Outro',intro:'Intro',inst:'Instrumental',tag:'Tag'};
+const SEC_TYPES={verse:'Verse',prechorus:'PreChorus',chorus:'Chorus',bridge:'Bridge',outro:'Outro',intro:'Intro',inst:'Instrumental',tag:'Tag',blank:'Slide vuota'};
 const SEC_WORDS={intro:'intro',verse:'verse',strofa:'verse',prechorus:'prechorus',preritornello:'prechorus',chorus:'chorus',ritornello:'chorus',inciso:'chorus',bridge:'bridge',ponte:'bridge',outro:'outro',ending:'outro',finale:'outro',interlude:'inst',instrumental:'inst',strumentale:'inst',inst:'inst',tag:'tag'};
 const SEC_HEAD=/^(intro|verse|strofa|pre[\s-]?chorus|pre[\s-]?ritornello|chorus|ritornello|inciso|bridge|ponte|outro|ending|finale|interlude|instrumental|strumentale|inst|tag)\s*(\d+)?\s*(?:[×x*]\s*(\d+))?\s*(?:[:\-–—]\s*(.*))?$/i;
 const CHORD_TOK=/^(?:[A-G](?:#|b)?(?:maj|Maj|MAJ|min|Min|dim|aug|sus|add|m|M)?\d*(?:\/[A-G](?:#|b)?)?)+$/;

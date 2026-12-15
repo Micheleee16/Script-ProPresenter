@@ -40,6 +40,7 @@ function songAct(act,id,btn){
   else if(act==='down'&&idx<G.order.length-1){G.order.splice(idx,2,G.order[idx+1],G.order[idx]);G.touched=true;}
   else if(act==='dup'){G.order.splice(idx+1,0,{id:'b'+(++G.uid),key:o.key});G.touched=true;}
   else if(act==='del'){G.order.splice(idx,1);G.touched=true;}
+  else if(act==='blank-after'){if(!m.secs.blank){G.extra.blank=1;ensureSec(m,'blank');}G.order.splice(idx+1,0,{id:'b'+(++G.uid),key:'blank'});G.touched=true;}
   state.done=null;renderSong();
 }
 function songFirstProblem(){

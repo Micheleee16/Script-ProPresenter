@@ -13,6 +13,8 @@ ProPresenter 7:
   Quando un testo arriva incollato o da file e una sezione ha meno righe dell'altra, le righe lunghe vengono
   divise da sole nei punti naturali (parentesi, barre, maiuscole a metà riga, virgole): ogni divisione è
   scritta sulla sezione con «Annulla». Le lettere che un PDF non fa leggere si confermano dentro la sezione.
+  Ogni sezione è un gruppo di ProPresenter (nome e colore); con «+ Slide vuota» si aggiunge una slide vuota
+  (un gruppo grigio «Slide vuota») tra un gruppo e l'altro.
 - Il messaggio dei versetti si può caricare anche da una chat esportata da WhatsApp (`.zip` o `.txt`, formati computer, iPhone e Android).
 - Tutto il testo delle slide (versetti, riferimenti, canzoni in italiano e in inglese) è in maiuscolo.
 - Si può caricare un carattere (`.ttf`, `.otf`, `.woff`): l'anteprima lo usa, e il suo nome viene scritto nella presentazione. Per vederlo in ProPresenter il carattere va installato anche su quel computer.
