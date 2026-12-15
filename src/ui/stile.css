@@ -595,19 +595,20 @@ html[data-customfont] .f-prev{font-weight:400}
 @media print{.top,.col-in,.foot a{text-decoration:underline;text-underline-offset:2px}
 .foot{display:none}.work{display:block}}
 
-/* la colonna di sinistra resta ferma e riempie l'altezza della finestra: il riquadro del testo si allunga.
-   Su schermi bassi la colonna scorre con la pagina. */
-@media (min-width:981px) and (min-height:760px){
+/* sul computer la colonna di sinistra resta ferma e occupa l'altezza della finestra:
+   il riquadro del testo si allunga o si accorcia, così i pulsanti sotto il testo e la scheda Scarica
+   restano sempre visibili, uno sotto l'altro, senza coprirsi. */
+@media (min-width:981px){
   .col-in{position:sticky;top:calc(var(--top-h) + env(safe-area-inset-top) + 16px);height:calc(100vh - var(--top-h) - 36px);height:calc(100dvh - var(--top-h) - env(safe-area-inset-top) - 36px)}
   .col-in>.step{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+  .col-in>.dock{flex:none}
   #msgwrap{flex:1;min-height:0}
+  #msg{min-height:120px}
   .two{grid-template-rows:minmax(0,1fr) minmax(0,1fr);overflow-y:auto;margin:-4px;padding:4px}
   .two .field{min-height:0}
-  .two textarea{min-height:110px}
+  .two textarea{min-height:80px}
 }
-@media (min-width:981px) and (max-height:759px){
-  .col-in{align-self:stretch}
-  .dock{position:sticky;bottom:16px;z-index:5;background:var(--glass-strong);-webkit-backdrop-filter:saturate(180%) blur(24px);backdrop-filter:saturate(180%) blur(24px);box-shadow:var(--shadow-3)}
-  #msg{min-height:300px;resize:vertical}
-  .two textarea{min-height:200px;resize:vertical}
+/* finestra molto bassa: la colonna scorre dentro di sé */
+@media (min-width:981px) and (max-height:560px){
+  .col-in{overflow-y:auto;margin:-6px;padding:6px}
 }
