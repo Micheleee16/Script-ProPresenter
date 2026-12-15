@@ -22,7 +22,7 @@ const PUNCT=/[\.;:,!?»”)"’'…]$/;
 function findStarts(body,s,e,warn){
   let starts=[[s,0]],pos=0,n=s+1,loose=[];
   for(;;){
-    if(e&&n>e)break;
+    const beyond=!!e&&n>e;   // oltre l'ultimo versetto del riferimento: si accetta solo un numero dopo la punteggiatura
     let re=new RegExp('(^|\\s)'+n+'\\s+(?=\\S)','g'),cands=[],m;
     re.lastIndex=pos;
     while((m=re.exec(body))){
@@ -30,6 +30,11 @@ function findStarts(body,s,e,warn){
       const before=body.slice(0,idx).replace(/\s+$/,'');
       const punct=before===''||/\n\s*$/.test(body.slice(0,idx))||PUNCT.test(before);
       cands.push({idx:idx,end:m.index+m[0].length,punct:punct});
+    }
+    if(beyond){
+      const c=cands.filter(function(x){return x.punct;})[0];
+      if(!c)break;
+      starts.push([n,c.idx]);pos=c.end;n++;continue;
     }
     if(!cands.length)break;
     let pick=cands[0];
@@ -82,10 +87,23 @@ function readMessage(raw){
     if(!heads.length){if(t.trim())ignored.push(norm(t).slice(0,90));return;}
     let pre=t.slice(0,heads[0].start),postLast=t.slice(heads[heads.length-1].end),preForLast=null;
     if(pre.trim().length>20&&heads.length===1&&postLast.trim().length<3)preForLast=pre;
+    // dove sta il testo di ogni passo: di norma tra il suo riferimento e quello dopo
+    const spans=heads.map(function(hd,i){return {from:hd.end,to:i+1<heads.length?heads[i+1].start:t.length,after:false};});
+    // "18 «Nessuno ha mai visto Dio…» Giovanni 1:18": il riferimento è scritto sotto il versetto.
+    // Se dopo un riferimento non c'è testo, e appena prima c'è una riga che comincia con il suo versetto,
+    // quella riga (fino al riferimento) è il suo testo, e non fa parte del passo precedente.
+    heads.forEach(function(hd,i){
+      if(i===0||!hd.m[3]||t.slice(spans[i].from,spans[i].to).trim())return;
+      const re=new RegExp('(^|\\n)[ \\t«“"]*'+parseInt(hd.m[3],10)+'\\s+(?=\\S)','g'),prev=spans[i-1];
+      let m2,last=null;
+      re.lastIndex=prev.from;
+      while((m2=re.exec(t))&&m2.index<hd.start)last=m2.index+m2[1].length;
+      if(last===null||last<=prev.from)return;
+      spans[i]={from:last,to:hd.start,after:true};prev.to=last;
+    });
     heads.forEach(function(hd,i){
       const id=pid++;
-      const end=i+1<heads.length?heads[i+1].start:t.length;
-      let body=t.slice(hd.end,end);
+      let body=t.slice(spans[i].from,spans[i].to);
       if(preForLast!==null&&i===heads.length-1)body=preForLast;
       const chap=parseInt(hd.m[2],10),chapOnly=hd.m[5]!==undefined;
       const first=chapOnly?/^\s*(\d{1,3})\s+/.exec(body):null;
@@ -95,7 +113,7 @@ function readMessage(raw){
       let nome=hd.b+' '+chap+':'+s+(e&&e!==s?'-'+e:'');
       const pw=[];   // avvisi del passo: si registrano solo se il passo viene incluso, con il riferimento definitivo
       const W=function(msg){pw.push(msg);};
-      if(preForLast!==null&&i===heads.length-1)W('Il riferimento è dopo il testo: ho usato il testo che lo precede.');
+      if((preForLast!==null&&i===heads.length-1)||spans[i].after)W('Il riferimento è dopo il testo: ho usato il testo che lo precede.');
       const E=function(msg){errs.push({pid:id,ref:nome,msg:msg});};
       const starts=findStarts(body,s,e,W),verses=[];
       for(let j=0;j<starts.length;j++){
@@ -109,7 +127,8 @@ function readMessage(raw){
       const lastn=verses[verses.length-1][0];
       const lab=hd.b+' '+chap+':'+s+(lastn!==s?'-'+lastn:'');
       if(e&&e>s&&verses.length===1){E('Mancano i numeri dei versetti: ne servono '+(e-s+1)+', dal '+s+' al '+e+'. Passo escluso. Testo: "'+verses[0][1].slice(0,60)+'"');return;}
-      if(e&&lastn!==e){E('Trovati i versetti dal '+s+' al '+lastn+', ne servono fino al '+e+': controlla il numero davanti al versetto '+(lastn+1)+'. Passo escluso.');return;}
+      if(e&&lastn<e){E('Trovati i versetti dal '+s+' al '+lastn+', ne servono fino al '+e+': controlla il numero davanti al versetto '+(lastn+1)+'. Passo escluso.');return;}
+      if(e&&lastn>e){nome=lab;W('Il riferimento dice fino al versetto '+e+', ma il testo continua fino al '+lastn+': ho incluso anche '+(lastn===e+1?'il versetto '+lastn:'i versetti '+(e+1)+'-'+lastn)+'. Se non servono, togli il testo dal messaggio.');}
       if(!e&&verses.length>1){nome=lab;if(!chapOnly)W('Il riferimento non indica l\'ultimo versetto: letti dal '+s+' al '+lastn+'.');}
       if(verses.some(function(v){return !v[1];})){E('Un versetto è vuoto. Passo escluso.');return;}
       verses.forEach(function(v){if(/\d/.test(v[1]))W('Il versetto '+v[0]+' contiene una cifra: controlla.');});
