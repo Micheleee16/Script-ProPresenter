@@ -1,0 +1,83 @@
+// Prova nel browser delle canzoni: righe divise in automatico (con avviso e Annulla), comanda l'inglese,
+// lettere del PDF da confermare dentro la sezione.
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const FX = (n) => fileURLToPath(new URL('./fixtures/' + n, import.meta.url));
+const url = 'file://' + fileURLToPath(new URL('../dist/Script-Pro.html', import.meta.url));
+const b = await chromium.launch(); const pg = await b.newPage();
+const errori = []; const fail = (m) => errori.push(m);
+pg.on('pageerror', (e) => fail('pageerror: ' + e.message)); pg.on('console', (m) => m.type() === 'error' && fail('console: ' + m.text()));
+await pg.goto(url);
+await pg.click('#tab-canzoni');
+// come un "incolla": il testo arriva tutto insieme
+const incolla = (id, t) => pg.evaluate(([id, t]) => { const el = document.getElementById(id); el.value = t; el.dispatchEvent(new InputEvent('input', { inputType: 'insertFromPaste', bubbles: true })); }, [id, t]);
+const scrivi = (id, t) => pg.fill('#' + id, t);
+const card = (n) => '#c-list .pc:has(h3:text-is("' + n + '")) >> nth=0';
+const attendi = () => pg.waitForTimeout(350);
+
+// ---- 1. divisione automatica
+const IT = 'Strofa 1\nUno due tre\nQuattro cinque\n\nBridge\nApri i tuoi occhi e\nVedrai un grande re\nGrande e potente è\n';
+const EN = 'Verse 1\nOne two three\nFour five\n\nBridge\nOpen your eyes and see Mighty and Great is He (Mighty and Great is He)\n';
+await incolla('c-it', IT); await incolla('c-en', EN); await attendi();
+const en = await pg.inputValue('#c-en');
+if (!en.includes('Open your eyes and see\nMighty and Great is He\n(Mighty and Great is He)')) fail('la riga inglese non è stata divisa: ' + JSON.stringify(en));
+const nota = await pg.locator(card('Bridge') + ' >> .note.a').first().innerText().catch(() => '');
+if (!/Modificato in automatico/.test(nota) || !/divisa in 3/.test(nota)) fail('manca l\'avviso della divisione automatica: ' + nota);
+if (await pg.locator(card('Bridge') + ' >> .cell.mis').count()) fail('dopo la divisione il Bridge dovrebbe essere in pari');
+// Annulla: torna la riga com'era e non si divide più da sola
+await pg.click(card('Bridge') + ' >> [data-act="auto-undo"]'); await attendi();
+if (!(await pg.inputValue('#c-en')).includes('Open your eyes and see Mighty and Great is He (Mighty and Great is He)')) fail('Annulla non ha rimesso la riga');
+if (await pg.locator(card('Bridge') + ' >> .note.a').count()) fail('dopo Annulla l\'avviso dovrebbe sparire');
+if (!(await pg.locator(card('Bridge') + ' >> .cell.mis').count())) fail('dopo Annulla le righe non corrispondono più');
+// scrivendo a mano non si divide da sola; il pulsante della nota sì
+await scrivi('c-en', EN + '\n'); await attendi();
+if ((await pg.inputValue('#c-en')).includes('see\nMighty')) fail('scrivendo a mano non dovrebbe dividere da sola');
+await pg.click(card('Bridge') + ' >> [data-act="auto-do"]'); await attendi();
+if (!(await pg.inputValue('#c-en')).includes('see\nMighty and Great is He\n(Mighty')) fail('«Dividi in automatico» non ha diviso');
+
+// ---- 2. comanda l'inglese
+const IT2 = 'Strofa\nUno\nDue\n\nRitornello\nTre\nQuattro\n\nFinale\nCinque\n';
+const EN2 = 'Verse\nOne\nTwo\n\nChorus\nThree\nFour\n\nTag\nSix\n';
+await pg.click('#c-clear');
+await incolla('c-it', IT2); await incolla('c-en', EN2); await attendi();
+const nomi = await pg.evaluate(() => [...document.querySelectorAll('#c-list .pc h3')].map((h) => h.textContent));
+if (nomi.join('|') !== 'Verse 1|Chorus|Tag') fail('i nomi devono essere quelli inglesi: ' + nomi.join('|'));
+const tag = await pg.locator(card('Tag')).innerText();
+if (!/Abbinata in automatico/.test(tag)) fail('Tag inglese e Finale italiano dovrebbero essere abbinati, con avviso: ' + tag);
+if (!/CINQUE/.test(tag)) fail('la slide del Tag dovrebbe avere il testo italiano del Finale');
+// correggere una riga italiana di una sezione abbinata finisce nel Finale
+await pg.click(card('Tag') + ' >> .cell.it >> button.ln');
+await pg.fill('#c-list .ed-in', 'Cinque e sei'); await pg.press('#c-list .ed-in', 'Enter'); await attendi();
+if (!(await pg.inputValue('#c-it')).includes('Finale\nCinque e sei')) fail('la correzione non è finita nel Finale italiano');
+// sezione solo in inglese: inglese sulle slide, con avviso
+await scrivi('c-en', EN2 + '\nBridge\nSeven\n'); await attendi();
+const out = await pg.locator(card('Bridge')).innerText();
+if (!/SEVEN/.test(out) || !/Manca l'italiano/.test(out)) fail('il Bridge solo inglese dovrebbe avere l\'inglese sulle slide e un avviso: ' + out);
+// sezione solo in italiano: segnalata
+await scrivi('c-it', IT2.replace('Finale\nCinque', 'Finale\nCinque e sei') + '\nPonte\nSette\n\nPre-Ritornello\nOtto\n'); await attendi();
+const info = await pg.locator('#c-info').textContent();
+if ( !/non usata/.test(info)) fail('la sezione italiana in più non è segnalata: ' + info);
+
+// ---- 3. lettere del PDF da confermare dentro la sezione
+await pg.click('#c-clear');
+await pg.setInputFiles('#cf-en', FX('taste-en.pdf'));
+await pg.waitForFunction(() => document.getElementById('c-en').value.includes('Sure as the sun'));
+await pg.setInputFiles('#cf-it', FX('taste-it.pdf'));
+await pg.waitForSelector('#c-list .fx-inline');
+if (!(await pg.locator('#c-list mark.fxm').count())) fail('le lettere da confermare non sono evidenziate');
+if ((await pg.locator('#c-list .fx-inline [data-act="fx-one"]').count()) < 2) fail('attese almeno 2 conferme dentro le sezioni');
+for (let k = 0; k < 6 && (await pg.locator('#c-list .fx-inline [data-act="fx-one"]').count()); k++) { await pg.click('#c-list .fx-inline [data-act="fx-one"] >> nth=0'); await attendi(); }
+if ((await pg.inputValue('#c-it')).includes('{?')) fail('le lettere non sono state sostituite');
+if (await pg.locator('#c-list .fx-inline').count()) fail('dopo le conferme il riquadro deve sparire');
+if (!(await pg.locator('#fx-it').isHidden())) fail('anche il riquadro a sinistra deve sparire');
+
+// la bozza ricorda le divisioni automatiche
+await pg.click('#c-clear');
+await incolla('c-it', IT); await incolla('c-en', EN); await attendi(); await pg.waitForTimeout(700);
+await pg.reload(); await pg.waitForSelector('#c-list .pc');
+if (!(await pg.locator(card('Bridge') + ' >> .note.a').count())) fail('dopo il ricaricamento l\'avviso della divisione si è perso');
+
+console.log({ errori });
+await b.close();
+if (errori.length) process.exit(1);

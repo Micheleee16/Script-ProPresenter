@@ -7,6 +7,12 @@ ProPresenter 7:
 - **Canzoni:** da un testo italiano e uno inglese fa le slide come nel modello "Breakthrough's Coming - ITA + ENG"
   (italiano in maiuscolo sulla slide, inglese nelle note, un gruppo per ogni sezione).
   I testi si incollano oppure si caricano da file `.txt`, `.pdf` o Word `.docx` (anche trascinandoli).
+  Comanda sempre l'inglese: le sezioni e l'ordine sono quelli inglesi; una sezione italiana con un nome diverso
+  viene abbinata (con un avviso), una sezione senza italiano ha l'inglese sulle slide (con un avviso),
+  una sezione italiana che nell'inglese non c'è viene segnalata.
+  Quando un testo arriva incollato o da file e una sezione ha meno righe dell'altra, le righe lunghe vengono
+  divise da sole nei punti naturali (parentesi, barre, maiuscole a metà riga, virgole): ogni divisione è
+  scritta sulla sezione con «Annulla». Le lettere che un PDF non fa leggere si confermano dentro la sezione.
 - Il messaggio dei versetti si può caricare anche da una chat esportata da WhatsApp (`.zip` o `.txt`, formati computer, iPhone e Android).
 - Tutto il testo delle slide (versetti, riferimenti, canzoni in italiano e in inglese) è in maiuscolo.
 - Si può caricare un carattere (`.ttf`, `.otf`, `.woff`): l'anteprima lo usa, e il suo nome viene scritto nella presentazione. Per vederlo in ProPresenter il carattere va installato anche su quel computer.

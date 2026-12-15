@@ -27,6 +27,7 @@ const ICON={
   up:svg('<path d="M7 14l5-5 5 5"/>'),
   copy:svg('<rect x="8.5" y="8.5" width="11" height="11" rx="2.2"/><path d="M5 15V6.7A2.2 2.2 0 017.2 4.5H15"/>'),
   trash:svg('<path d="M5 7h14M10 11v5.5M14 11v5.5M7 7l.8 12h8.4L17 7M9.5 7V4.8h5V7"/>'),
+  auto:svg('<path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>'),
   pen:svg('<path d="M4.5 19.5l3.6-.9L19 7.7l-2.7-2.7L5.4 15.9z"/><path d="M14.6 6.7l2.7 2.7"/>'),
   gear:svg('<circle cx="12" cy="12" r="3"/><path d="M12 2.8l1.6 2.3 2.7-.7.6 2.7 2.6 1-.8 2.7 1.9 2-1.9 2 .8 2.7-2.6 1-.6 2.7-2.7-.7L12 21.2l-1.6-2.3-2.7.7-.6-2.7-2.6-1 .8-2.7-1.9-2 1.9-2-.8-2.7 2.6-1 .6-2.7 2.7.7z"/>'),
   doc:svg('<path d="M14 3.5H7.5a2 2 0 00-2 2v13a2 2 0 002 2h9a2 2 0 002-2V8z"/><path d="M14 3.5V8h4.5M9 13h6M9 16.5h4"/>'),
@@ -36,7 +37,7 @@ const ICON={
 const EMPTYTXT={bg:'Facoltativo',sep:'Facoltativa'};
 const MISSTXT={bg:'Slide senza sfondo',sep:'Nessuno stacco tra i passi'};
 const DEFAULTS={corto:120,max:200};
-const state={editing:null,mode:'bibbia',nameTouched:false,song:{vista:'table',undo:[],videoInfo:null,colors:null,fix:{it:[],en:[]},model:null,order:null,touched:false,uid:0,view:null,video:true,extra:{}},nFit:0,font:null,res:null,img:{bg:null,sep:null},flat:[],view:[],cur:0,done:null,busy:false,verified:false,ov:{},counts:{err:0,warn:0,slides:0,passages:0}};
+const state={editing:null,mode:'bibbia',nameTouched:false,song:{vista:'table',undo:[],videoInfo:null,colors:null,fix:{it:[],en:[]},model:null,order:null,touched:false,uid:0,view:null,video:true,extra:{},auto:[],autoNo:[]},nFit:0,font:null,res:null,img:{bg:null,sep:null},flat:[],view:[],cur:0,done:null,busy:false,verified:false,ov:{},counts:{err:0,warn:0,slides:0,passages:0}};
 
 // ---------- memoria del browser (può non essere disponibile: la pagina funziona lo stesso) ----------
 function store(k,v){
@@ -77,7 +78,7 @@ function draftQueue(){clearTimeout(draftTimer);draftTimer=setTimeout(draftWrite,
 function draftWrite(){
   const G=state.song,d={v:1,t:Date.now(),mode:state.mode,msg:$('msg').value,it:$('c-it').value,en:$('c-en').value,
     srcIt:$('src-it').hidden?'':$('src-it').textContent,srcEn:$('src-en').hidden?'':$('src-en').textContent,
-    order:G.order,touched:G.touched,extra:G.extra,uid:G.uid,fix:G.fix,nome:state.nameTouched?$('nome').value:null,
+    order:G.order,touched:G.touched,extra:G.extra,uid:G.uid,fix:G.fix,auto:G.auto,autoNo:G.autoNo,nome:state.nameTouched?$('nome').value:null,
     title:G.model&&G.model.title||''};
   if(!d.msg.trim()&&!d.it.trim()&&!d.en.trim()){store(DRAFT_KEY,null);return;}
   const t=d.t;d.t=0;const sig=hash(JSON.stringify(d));d.t=t;d.sig=sig;

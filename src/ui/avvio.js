@@ -85,7 +85,7 @@ function loadBibleFile(f){
 function restoreDraft(d){
   const G=state.song;
   $('msg').value=d.msg||'';$('c-it').value=d.it||'';$('c-en').value=d.en||'';
-  G.order=d.order||null;G.touched=!!d.touched;G.extra=d.extra||{};G.uid=d.uid||0;G.fix=d.fix||{it:[],en:[]};
+  G.order=d.order||null;G.touched=!!d.touched;G.extra=d.extra||{};G.uid=d.uid||0;G.fix=d.fix||{it:[],en:[]};G.auto=d.auto||[];G.autoNo=d.autoNo||[];
   [['it',d.srcIt],['en',d.srcEn]].forEach(function(a){if(a[1]){$('src-'+a[0]).hidden=false;$('src-'+a[0]).textContent=a[1];}});
   if(d.nome){$('nome').value=d.nome;state.nameTouched=true;}
   const when=new Date(d.t).toLocaleString('it-IT',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
@@ -101,7 +101,7 @@ function bindResume(){
     store(DRAFT_KEY,null);
     $('msg').value='';$('c-it').value='';$('c-en').value='';
     $('src-it').hidden=true;$('src-en').hidden=true;
-    G.order=null;G.touched=false;G.extra={};G.fix={it:[],en:[]};G.undo=[];state.editing=null;state.nameTouched=false;
+    G.order=null;G.touched=false;G.extra={};G.fix={it:[],en:[]};G.auto=[];G.autoNo=[];G.undo=[];state.editing=null;state.nameTouched=false;
     $('nome').value=state.mode==='canzoni'?'Canzone - ITA + ENG':defaultName();
     $('resume').hidden=true;
     if(state.mode==='canzoni')analyzeSong();else analyze();

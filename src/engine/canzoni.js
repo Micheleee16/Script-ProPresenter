@@ -132,24 +132,44 @@ function chunksOf(lines,joins){
 }
 
 // Mette insieme i due testi: sezioni con le righe italiane e inglesi e l'ordine iniziale.
-// L'ordine iniziale è quello del testo inglese (ripetizioni comprese); se manca, quello italiano.
+// Comanda l'inglese: l'ordine è quello del testo inglese (ripetizioni comprese); se manca, quello italiano.
+// Se una sezione inglese non ha una sezione italiana con lo stesso nome, le si abbina, nell'ordine, una
+// sezione italiana rimasta senza compagna (paired). Le sezioni italiane che restano fuori sono in unusedIt.
 function makeSong(it,en){
-  const secs={},keys=[],warns=it.warns.concat(en.warns);
+  const secs={},keys=[],warns=it.warns.concat(en.warns),itOf={},paired=[],unusedIt=[];
+  function uniq(a){return a.filter(function(k,i){return a.indexOf(k)===i;});}
+  Object.keys(it.lib).forEach(function(k){itOf[k]=k;});
+  if(en.order.length){
+    const enMiss=uniq(en.order).filter(function(k){return !it.lib[k]&&en.lib[k]&&en.lib[k].lines.length;});
+    const itExtra=uniq(it.order).filter(function(k){return !en.lib[k]&&it.lib[k].lines.length;});
+    enMiss.forEach(function(k,i){
+      const x=itExtra[i];if(!x)return;
+      itOf[k]=x;delete itOf[x];
+      paired.push({key:k,itKey:x,enName:en.lib[k].name,itName:it.lib[x].name});
+    });
+    itExtra.slice(enMiss.length).forEach(function(x){unusedIt.push(it.lib[x].name);});
+  }
   function add(k){if(keys.indexOf(k)<0)keys.push(k);}
-  en.order.forEach(add);it.order.forEach(add);
+  en.order.forEach(add);it.order.forEach(function(k){if(itOf[k]===k)add(k);});
   keys.forEach(function(k){
-    const a=it.lib[k],b=en.lib[k],base=a||b,j=defaultJoins(a?a.lines:[],b?b.lines:[]);
-    secs[k]={key:k,type:base.type,name:base.name,it:a?a.lines.slice():[],en:b?b.lines.slice():[],hasIt:!!a,hasEn:!!b,itJ:j.itJ,enJ:j.enJ};
+    const ik=itOf[k],a=ik?it.lib[ik]:null,b=en.lib[k],base=b||a,j=defaultJoins(a?a.lines:[],b?b.lines:[]);
+    secs[k]={key:k,itKey:ik||k,type:base.type,name:b?b.name:base.name,it:a?a.lines.slice():[],en:b?b.lines.slice():[],hasIt:!!a,hasEn:!!b,itJ:j.itJ,enJ:j.enJ};
   });
   const order=en.order.length?en.order.slice():it.order.slice();
-  return {title:en.title||it.title,secs:secs,order:order,arrangement:en.arrangement||it.arrangement,chords:en.chords.concat(it.chords),strays:en.strays.concat(it.strays),warns:warns};
+  return {title:en.title||it.title,secs:secs,order:order,arrangement:en.arrangement||it.arrangement,chords:en.chords.concat(it.chords),strays:en.strays.concat(it.strays),warns:warns,paired:paired,unusedIt:unusedIt};
 }
 // Le slide di una sezione, oppure il motivo per cui non si può farle.
 // Ogni slide ha UNA riga italiana. Se le righe sono in pari numero, ognuna ha la sua riga inglese.
 // Se non lo sono, l'abbinamento è una proposta (in proporzione alla lunghezza) e si segna dove le righe
 // non corrispondono: in quel caso una riga inglese che ne traduce più d'una italiane è ripetuta nelle note di ognuna.
+// Una sezione che c'è solo in inglese (comanda l'inglese) ha l'inglese anche sulla slide: enOnly, con un avviso.
 function sectionSlides(s){
   if(!s.it.length&&!s.en.length)return {blank:true,slides:[],groups:[],mismatch:[],counts:[0,0],error:null};
+  if((!s.hasIt||!s.it.length)&&s.hasEn&&s.en.length){
+    const g=s.en.map(function(l,i){return {it:[l],en:[l],itFrom:i+1,itTo:i+1,enFrom:i+1,enTo:i+1};});
+    return {slides:s.en.map(function(l){return {it:[l],en:[l]};}),groups:g,mismatch:[],counts:[0,s.en.length],error:null,enOnly:true,
+      note:'Manca l\'italiano di "'+s.name+'": sulle slide c\'è il testo inglese.'};
+  }
   if(!s.hasIt||!s.it.length)return {slides:[],groups:[],mismatch:[],counts:[s.it.length,s.en.length],error:'Manca il testo italiano di "'+s.name+'".'};
   if(!s.hasEn||!s.en.length)return {slides:[],groups:[],mismatch:[],counts:[s.it.length,s.en.length],error:'Manca il testo inglese di "'+s.name+'".'};
   let j=defaultJoins(s.it,s.en),a=chunksOf(s.it,j.itJ),b=chunksOf(s.en,j.enJ),groups=[],slides=[],ia=0,ib=0;
@@ -159,6 +179,73 @@ function sectionSlides(s){
     ia+=c.length;ib+=b[i].length;
   });
   return {slides:slides,groups:groups,mismatch:groups.filter(function(g){return g.it.length!==g.en.length;}),counts:[s.it.length,s.en.length],error:null};
+}
+
+// ====================== righe da dividere in automatico ======================
+// Quando un lato ha meno righe dell'altro, spesso una sua riga contiene più frasi:
+// "Open your eyes and see Mighty and Great is He (Mighty and Great is He)".
+// Punti dove si può dividere: prima di una parentesi, dopo una barra, prima di una parola con la maiuscola
+// a metà riga (non "I"), dopo ; : — e, meno volentieri, dopo una virgola.
+function splitPoints(line){
+  const out=[],re=/\S+/g,toks=[];let m;
+  while((m=re.exec(line)))toks.push({w:m[0],at:m.index});
+  for(let i=1;i<toks.length;i++){
+    const prev=toks[i-1].w,w=toks[i].w;let cost=-1;
+    if(/^[(\[]/.test(w))cost=0;
+    else if(/\/$/.test(prev)||w==='/')cost=0;
+    else if(/[;:—–]$/.test(prev))cost=.05;
+    else if(/^\p{Lu}/u.test(w)&&!/^I(?:['’](?:m|ll|ve|d))?\W*$/.test(w))cost=.05;
+    else if(/,$/.test(prev))cost=.15;
+    if(cost<0)continue;
+    const a=line.slice(0,toks[i].at).replace(/[\s\/]+$/,'').trim(),b=line.slice(toks[i].at).replace(/^[\s\/]+/,'').trim();
+    if(a.length<3||b.length<3)continue;
+    out.push({at:toks[i].at,cost:cost});
+  }
+  return out;
+}
+/**
+ * Proposta di divisione delle righe del lato più corto, perché abbia tante righe quante l'altro.
+ * @param {string[]} lines righe da dividere
+ * @param {number} target quante righe servono
+ * @param {string[]} other righe dell'altro lato (servono per scegliere i punti più simili in proporzione)
+ * @returns {Array<{j:number,parts:string[]}>|null} null se non c'è una divisione sensata
+ */
+function autoSplitPlan(lines,target,other){
+  const d=target-lines.length;
+  if(d<1||d>4||!other.length)return null;
+  const cands=[];
+  lines.forEach(function(l,j){splitPoints(l).forEach(function(c){cands.push({j:j,at:c.at,cost:c.cost});});});
+  if(cands.length<d||cands.length>16)return null;
+  const co=cumFrac(other);let best=null;
+  function apply(pick){
+    const out=[],by={};
+    pick.forEach(function(c){(by[c.j]=by[c.j]||[]).push(c.at);});
+    lines.forEach(function(l,j){
+      const ats=(by[j]||[]).slice().sort(function(a,b){return a-b;});let from=0;
+      ats.forEach(function(at){out.push(l.slice(from,at).replace(/[\s\/]+$/,'').trim());from=at;});
+      out.push(l.slice(from).replace(/^[\s\/]+/,'').trim());
+    });
+    return out;
+  }
+  (function rec(start,pick){
+    if(pick.length===d){
+      const nl=apply(pick),cn=cumFrac(nl);let c=0,worst=0;
+      for(let i=0;i<cn.length;i++){const x=Math.abs(cn[i]-co[i]);c+=x;if(x>worst)worst=x;}
+      pick.forEach(function(p){c+=p.cost;});
+      if(!best||c<best.c)best={c:c,worst:worst,pick:pick.slice()};
+      return;
+    }
+    for(let i=start;i<cands.length;i++){pick.push(cands[i]);rec(i+1,pick);pick.pop();}
+  })(0,[]);
+  if(!best||best.worst>.3)return null;
+  const by={};
+  best.pick.forEach(function(c){(by[c.j]=by[c.j]||[]).push(c.at);});
+  return Object.keys(by).map(Number).sort(function(a,b){return a-b;}).map(function(j){
+    const l=lines[j],ats=by[j].sort(function(a,b){return a-b;}),parts=[];let from=0;
+    ats.forEach(function(at){parts.push(l.slice(from,at).replace(/[\s\/]+$/,'').trim());from=at;});
+    parts.push(l.slice(from).replace(/^[\s\/]+/,'').trim());
+    return {j:j,parts:parts};
+  });
 }
 // I blocchi della canzone, pronti per costruire il file (o con l'elenco degli errori).
 function songBlocks(song){

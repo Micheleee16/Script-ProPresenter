@@ -323,3 +323,30 @@ test('una riga che non esiste più nel testo non viene toccata', () => {
   const p = reparse(raw, 'Italiano');
   assert.equal(E.editSongText(raw.replace('Tu eri lì', 'Tu eri qui'), p.lib, 'bridge', 1, ['X']).includes('X'), false);
 });
+
+// ---- 3.1: righe divise in automatico, comanda l'inglese
+test('autoSplitPlan divide una riga inglese lunga nei punti naturali', () => {
+  const it = ['Apri i tuoi occhi e', 'Vedrai un grande re', 'Grande e potente è'];
+  const p = E.autoSplitPlan(['Open your eyes and see Mighty and Great is He (Mighty and Great is He)'], 3, it);
+  assert.deepEqual(p, [{ j: 0, parts: ['Open your eyes and see', 'Mighty and Great is He', '(Mighty and Great is He)'] }]);
+});
+test('autoSplitPlan non divide se non trova punti buoni', () => {
+  assert.equal(E.autoSplitPlan(['ciao'], 3, ['a', 'b', 'c']), null);
+  assert.equal(E.autoSplitPlan(['a', 'b'], 2, ['x', 'y']), null);
+});
+test('makeSong: comanda l\'inglese, abbina nomi diversi e segnala l\'italiano in più', () => {
+  const it = E.parseSongText('Strofa\nUno\n\nFinale\nCinque\n\nPonte\nSette\n\nPre-Ritornello\nOtto\n', 'Italiano');
+  const en = E.parseSongText('Verse\nOne\n\nTag\nSix\n\nBridge\nSeven\n', 'Inglese');
+  const m = E.makeSong(it, en);
+  assert.deepEqual(m.order, ['verse1', 'tag', 'bridge']);
+  assert.equal(m.secs.tag.itKey, 'outro');
+  assert.deepEqual(m.secs.tag.it, ['Cinque']);
+  assert.equal(m.paired.length, 1);
+  assert.equal(m.unusedIt.length, 1);
+});
+test('sectionSlides: sezione solo inglese ha l\'inglese sulle slide, con avviso', () => {
+  const it = E.parseSongText('Strofa\nUno\n', 'Italiano'), en = E.parseSongText('Verse\nOne\n\nOutro\nBye now\n', 'Inglese');
+  const r = E.sectionSlides(E.makeSong(it, en).secs.outro);
+  assert.equal(r.error, null); assert.ok(r.enOnly); assert.match(r.note, /Manca l'italiano/);
+  assert.deepEqual(r.slides.map((s) => s.it[0]), ['Bye now']);
+});

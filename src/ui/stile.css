@@ -341,6 +341,13 @@ input:focus-visible+.sw{outline:3px solid var(--accent-ring);outline-offset:2px}
 .note{display:grid;grid-template-columns:18px 1fr;gap:9px;font-size:13.5px;line-height:1.42;padding:9px 12px;border-radius:12px;background:var(--warn-bg)}
 .note svg{width:17px;height:17px;margin-top:1px;color:var(--warn-fill)}
 .note.e{background:transparent;padding:0}.note.e svg{color:var(--err-fill)}
+.note.a{background:var(--fill)}.note.a svg{color:var(--accent-text)}
+.note .link{margin-left:4px}
+.fx-inline{display:grid;gap:8px;margin:0 0 12px;padding:10px 12px;border-radius:12px;background:var(--warn-bg);font-size:13.5px}
+.fx-inline .fx-h{color:var(--muted);font-size:12.5px;margin-top:-4px}
+mark.fxm{background:var(--warn-fill);color:#000;border-radius:4px;padding:0 2px}
+.ln.ro{cursor:default}
+.pairs.en-only .cell.it .tx{opacity:.85}
 .pc.err .notes{margin:0}
 .pc.err .meta{color:var(--err);font-weight:600}
 .slides{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
@@ -605,8 +612,8 @@ html[data-customfont] .f-prev{font-weight:400}
   .col-in>.dock{flex:none}
   #msgwrap{flex:1;min-height:0}
   #msg{min-height:120px}
-  .two{grid-template-rows:minmax(0,1fr) minmax(0,1fr);overflow-y:auto;margin:-4px;padding:4px}
-  .two .field{min-height:0}
+  .two{grid-template-rows:minmax(min-content,1fr) minmax(min-content,1fr);overflow-y:auto;margin:-4px;padding:4px}
+  .two .field{min-height:min-content}
   .two textarea{min-height:80px}
 }
 /* finestra molto bassa: la colonna scorre dentro di sé */

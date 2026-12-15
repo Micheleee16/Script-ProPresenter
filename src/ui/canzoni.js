@@ -48,13 +48,83 @@ function ensureSec(m,key){
 function autoOrder(keys){const occ={};return keys.map(function(k){occ[k]=(occ[k]||0)+1;return {id:k+'#'+occ[k],key:k};});}
 
 // ---------- lettura dei testi ----------
+// La sezione italiana che corrisponde a una sezione della canzone (comanda l'inglese: i nomi possono essere diversi)
+function libKey(side,key){const m=state.song.model,s=m&&m.secs[key];return side==='it'&&s&&s.itKey?s.itKey:key;}
+function sideBox(side){return $(side==='it'?'c-it':'c-en');}
+
+// ---------- righe divise in automatico ----------
+// Dove un lato ha meno righe dell'altro si prova a dividere le sue righe nei punti naturali (parentesi, barre,
+// maiuscole a metà riga…). La divisione si fa nel testo, come la farebbe l'utente con «Spezza qui», e si annota
+// in state.song.auto, così si vede che cosa è stato cambiato e si può annullare. Un annullamento resta valido
+// (state.song.autoNo): quella riga non viene più divisa da sola.
+function autoSig(key,side,orig){return key+'|'+side+'|'+orig;}
+// Si divide da solo quando il testo arriva tutto insieme (incollato, trascinato o da file); mentre si scrive
+// a mano no: la nota delle righe che non corrispondono offre «Dividi in automatico».
+function autoPlanOf(s){
+  if(!s||!s.hasIt||!s.hasEn||!s.it.length||!s.en.length||s.it.length===s.en.length)return null;
+  const side=s.it.length<s.en.length?'it':'en',short=s[side],long=side==='it'?s.en:s.it;
+  const plan=autoSplitPlan(short,long.length,long);
+  return plan?{side:side,plan:plan}:null;
+}
+function autoSplitAll(m){
+  const G=state.song,done=[],force=G.autoForce,arm=G.autoArm;
+  G.autoForce=null;
+  if($('c-it').value.trim()&&$('c-en').value.trim())G.autoArm=false;
+  if(!arm&&!force)return done;
+  Object.keys(m.secs).forEach(function(k){
+    if(!arm&&k!==force)return;
+    const s=m.secs[k];
+    if(!s.hasIt||!s.hasEn||!s.it.length||!s.en.length||s.it.length===s.en.length)return;
+    const side=s.it.length<s.en.length?'it':'en',short=s[side],long=side==='it'?s.en:s.it;
+    const plan=autoSplitPlan(short,long.length,long);
+    if(!plan)return;
+    if(k!==force&&plan.some(function(e){return G.autoNo.indexOf(autoSig(k,side,short[e.j]))>=0;}))return;
+    // dall'ultima riga alla prima, rileggendo il testo ogni volta: gli indici delle righe prima restano validi
+    plan.slice().reverse().forEach(function(e){
+      const box=sideBox(side),info=parseSongText(box.value.replace(/\r/g,''),side==='it'?'Italiano':'Inglese');
+      box.value=editSongText(box.value.replace(/\r/g,''),info.lib,side==='it'?s.itKey:k,e.j,e.parts);
+      done.push({key:k,name:s.name,side:side,orig:short[e.j],parts:e.parts});
+    });
+  });
+  return done;
+}
+function autoRevert(i){
+  const G=state.song,a=G.auto[i];if(!a)return;
+  const box=sideBox(a.side),lang=a.side==='it'?'Italiano':'Inglese',key=libKey(a.side,a.key);
+  let info=parseSongText(box.value.replace(/\r/g,''),lang),lines=(info.lib[key]||{}).lines||[],j=-1;
+  for(let x=0;x+a.parts.length<=lines.length;x++)if(a.parts.every(function(p,y){return lines[x+y]===p;})){j=x;break;}
+  pushUndo();
+  if(j>=0){
+    for(let n=1;n<a.parts.length;n++){
+      info=parseSongText(box.value.replace(/\r/g,''),lang);
+      box.value=mergeSongLines(box.value.replace(/\r/g,''),info.lib,key,j);
+    }
+    info=parseSongText(box.value.replace(/\r/g,''),lang);
+    box.value=editSongText(box.value.replace(/\r/g,''),info.lib,key,j,[a.orig]);
+  }
+  G.autoNo.push(autoSig(a.key,a.side,a.orig));
+  G.auto.splice(i,1);
+  state.done=null;analyzeSong();toast('Divisione annullata');
+}
+
 function analyzeSong(){
-  const G=state.song,itT=$('c-it').value,enT=$('c-en').value;
+  const G=state.song;
   state.done=null;
   songFixRender('it');songFixRender('en');
+  let itT=$('c-it').value,enT=$('c-en').value;
   $('c-wrap').classList.toggle('has-text',!!(itT.trim()||enT.trim()));
-  if(!itT.trim()&&!enT.trim()){G.model=null;G.view=null;renderSong();return;}
-  const it=parseSongText(itT,'Italiano'),en=parseSongText(enT,'Inglese'),m=makeSong(it,en);
+  if(!itT.trim()&&!enT.trim()){G.model=null;G.view=null;G.auto=[];renderSong();return;}
+  let it=parseSongText(itT,'Italiano'),en=parseSongText(enT,'Inglese'),m=makeSong(it,en);
+  const auto=autoSplitAll(m);
+  if(auto.length){
+    G.auto=G.auto.concat(auto);
+    it=parseSongText($('c-it').value,'Italiano');en=parseSongText($('c-en').value,'Inglese');m=makeSong(it,en);
+  }
+  // le divisioni automatiche che non ci sono più nel testo (righe cambiate a mano) non si mostrano più
+  G.auto=G.auto.filter(function(a){
+    const lib=(a.side==='it'?it:en).lib,s=m.secs[a.key],l=lib[a.side==='it'&&s?s.itKey:a.key];
+    return l&&a.parts.every(function(p){return l.lines.indexOf(p)>=0;});
+  });
   m.itInfo=it;m.enInfo=en;
   Object.keys(G.extra).forEach(function(k){ensureSec(m,k);});
   if(!G.touched||!G.order)G.order=autoOrder(m.order);
@@ -66,9 +136,20 @@ function analyzeSong(){
 
 // ---------- che cosa mostrare ----------
 function songView(G){
+  G.auto=G.auto||[];
   let m=G.model,blocks=[],items=[],errors=[],slides=0,nWarn=0,nMis=0,misSig=[],seen={};
   G.order.forEach(function(o,i){
     const s=m.secs[o.key],r=sectionSlides(s),notes=[],first=!seen[o.key];seen[o.key]=1;
+    if(first){
+      G.auto.forEach(function(a,ai){
+        if(a.key!==o.key)return;
+        notes.push({k:'a',html:'<b>Modificato in automatico</b>: riga '+(a.side==='it'?'italiana':'inglese')+' «'+h(a.orig)+'» divisa in '+a.parts.length+': '+a.parts.map(function(p){return '«'+h(p)+'»';}).join(' · ')+' <button type="button" class="link" data-act="auto-undo" data-a="'+ai+'">Annulla</button>'});
+      });
+      (m.paired||[]).forEach(function(pp){
+        if(pp.key===o.key)notes.push({k:'a',html:'<b>Abbinata in automatico</b>: la sezione inglese «'+h(pp.enName)+'» con quella italiana «'+h(pp.itName)+'» (hanno nomi diversi).'});
+      });
+      if(r.note){notes.push({k:'w',msg:r.note});nWarn++;}
+    }
     if(r.error){if(first)notes.push({k:'e',msg:r.error});if(errors.indexOf(r.error)<0)errors.push(r.error);}
     else{
       if(r.mismatch.length&&first){notes.push(songMismatchNote(s,r));nWarn++;nMis++;misSig.push(s.key+r.counts.join('/'));}
@@ -91,6 +172,7 @@ function songView(G){
   if(m.chords.length)info.push(pl(m.chords.length,'riga di accordi tolta','righe di accordi tolte')+' ('+m.chords.filter(function(c,i,a){return a.indexOf(c)===i;}).slice(0,6).join(', ')+')');
   if(m.strays.length){nWarn++;info.push('Righe fuori da una sezione: "'+m.strays.slice(0,3).join('" · "')+'"');}
   m.warns.forEach(function(w){nWarn++;info.push(w);});
+  (m.unusedIt||[]).forEach(function(n){nWarn++;info.push('Sezione italiana «'+n+'» non usata: nel testo inglese non c\'è (comanda l\'inglese). Puoi aggiungerla dall\'elenco.');});
   return {items:items,blocks:blocks,errors:errors,slides:slides,nWarn:nWarn,nMis:nMis,misSig:misSig.join('|'),info:info};
 }
 
@@ -98,9 +180,18 @@ function lineHtml(side,key,gi,text,shown){
   const ed=state.editing,m=state.song.model,sc=m&&m.secs[key],last=!sc||gi>=(side==='it'?sc.it.length:sc.en.length)-1;
   if(ed&&ed.key===key&&ed.side===side&&ed.i===gi)
     return '<span class="editor"><input class="ed-in" type="text" value="'+h(text)+'" aria-label="Modifica la riga" spellcheck="false"><span class="ed-btns"><button type="button" class="btn small primary" data-act="ed-save">Salva</button><button type="button" class="btn small" data-act="ed-split">Spezza qui</button><button type="button" class="btn small" data-act="ed-merge"'+(last?' disabled':'')+'>Unisci con la successiva</button><button type="button" class="btn small ghost" data-act="ed-cancel">Annulla</button></span><span class="ed-hint">Cursore dove andare a capo, poi «Spezza qui». Invio salva, Esc annulla.</span></span>';
-  return '<button type="button" class="ln" data-act="edit" data-side="'+side+'" data-i="'+gi+'" title="Correggi o spezza la riga" aria-label="Correggi o spezza la riga: '+h(text)+'"><span class="tx">'+h(shown)+'</span><span class="pen">'+ICON.pen+'</span></button>';
+  return '<button type="button" class="ln" data-act="edit" data-side="'+side+'" data-i="'+gi+'" title="Correggi o spezza la riga" aria-label="Correggi o spezza la riga: '+h(text)+'"><span class="tx">'+markFix(h(shown))+'</span><span class="pen">'+ICON.pen+'</span></button>';
 }
+function markFix(x){return x.replace(/\{\?\d+\}/g,function(mk){return '<mark class="fxm">'+mk+'</mark>';});}
 function songPairsHtml(s,r){
+  if(r.enOnly){
+    let o='<div class="pairs en-only"><div class="ph" style="grid-area:1/1">Slide (inglese: manca l\'italiano)</div><div class="ph" style="grid-area:1/2">Note (inglese)</div>';
+    r.slides.forEach(function(sl,j){
+      o+='<div class="cell it" style="grid-area:'+(j+2)+'/1"><span class="no">'+(j+1)+'</span><span class="ln ro"><span class="tx">'+markFix(h(sl.it[0].toUpperCase()))+'</span></span></div>';
+      o+='<div class="cell en" style="grid-area:'+(j+2)+'/2">'+lineHtml('en',s.key,j,sl.en[0],sl.en[0])+'</div>';
+    });
+    return o+'</div>';
+  }
   let out='<div class="pairs"><div class="ph" style="grid-area:1/1">Slide (italiano)</div><div class="ph" style="grid-area:1/2">Note (inglese)</div>',row=2,slideNo=0,k;
   r.groups.forEach(function(g){
     const rows=g.it.length,mis=g.it.length!==g.en.length,cls=mis?' mis':'';
@@ -125,15 +216,34 @@ function songMismatchNote(s,r){
       ?'Righe italiane '+misRange(g.itFrom,g.itTo)+' ('+it+') ↔ riga inglese '+misRange(g.enFrom,g.enTo)+' ('+en+')'
       :'Righe inglesi '+misRange(g.enFrom,g.enTo)+' ('+en+') ↔ riga italiana '+misRange(g.itFrom,g.itTo)+' ('+it+')';
   });
-  return {k:'w',html:'<b>'+r.counts[0]+' righe italiane, '+r.counts[1]+' inglesi</b><ul class="mis-l">'+items.map(function(x){return '<li>'+h(x)+'</li>';}).join('')+'</ul><span class="mis-h">Tocca una riga per spezzarla o unirla.</span>'};
+  return {k:'w',html:'<b>'+r.counts[0]+' righe italiane, '+r.counts[1]+' inglesi</b><ul class="mis-l">'+items.map(function(x){return '<li>'+h(x)+'</li>';}).join('')+'</ul><span class="mis-h">Tocca una riga per spezzarla o unirla.'+(autoPlanOf(s)?' <button type="button" class="link" data-act="auto-do" data-k="'+h(s.key)+'">Dividi in automatico</button>':'')+'</span>'};
+}
+// lettere del PDF da confermare, dentro la sezione dove si trovano
+function songFixInline(sec){
+  const G=state.song;let rows='';
+  ['it','en'].forEach(function(side){
+    (G.fix[side]||[]).forEach(function(u,i){
+      if(!sec[side].some(function(l){return l.indexOf(u.mark)>=0;}))return;
+      rows+='<div class="fx-row"><span class="fx-ctx">'+(side==='it'?'Italiano':'Inglese')+': '+markFix(u.ctx.map(h).join(' · '))+'</span><span class="fx-arrow">→</span><input class="fx-in" type="text" data-side="'+side+'" data-i="'+i+'" value="'+h(u.suggest||'')+'" aria-label="Lettere al posto di '+h(u.mark)+'" spellcheck="false"><button type="button" class="btn small primary" data-act="fx-one" data-side="'+side+'" data-i="'+i+'">Conferma</button></div>';
+    });
+  });
+  return rows?'<div class="fx-inline"><b>Lettere del PDF che non si leggono</b><span class="fx-h">Controlla la proposta e conferma.</span>'+rows+'</div>':'';
+}
+function songFixOne(side,i,val){
+  const G=state.song,u=(G.fix[side]||[])[i],box=sideBox(side);
+  val=String(val||'').trim();if(!u)return;
+  if(!val){toast('Scrivi le lettere al posto di '+u.mark);return;}
+  pushUndo();
+  box.value=box.value.split(u.mark).join(val);
+  G.fix[side].splice(i,1);state.done=null;analyzeSong();toast('Corretto');
 }
 function songCardHtml(c){
   const s=c.s,btn=function(act,label,icon,dis){return '<button type="button" class="ib" data-act="'+act+'" aria-label="'+label+': '+h(s.name)+'" title="'+label+'"'+(dis?' disabled':'')+'>'+icon+'</button>';};
   const acts='<span class="acts">'+btn('up','Sposta su',ICON.up,c.i===0)+btn('down','Sposta giù','<span class="flip">'+ICON.up+'</span>',c.i===c.n-1)+btn('dup','Duplica',ICON.copy,false)+btn('del','Elimina',ICON.trash,false)+'</span>';
   const meta=c.r.blank?'slide vuota':(c.r.error?'da sistemare':pl(c.r.slides.length,'slide','slide'));
   const body=c.r.blank?'':(c.first?(state.song.vista==='preview'?songPreviewHtml(s,c.r):songPairsHtml(s,c.r)):'<p class="same">Come la prima «'+h(s.name)+'»</p>');
-  const notes=c.notes.length?'<ul class="notes">'+c.notes.map(noteHtml).join('')+'</ul>':'';
-  const cls=c.notes.some(function(n){return n.k==='e';})?' err':(c.notes.length?' has-warn':'')+(c.first?'':' copy');
+  const notes=(c.notes.length?'<ul class="notes">'+c.notes.map(noteHtml).join('')+'</ul>':'')+(c.first?songFixInline(s):'');
+  const cls=c.notes.some(function(n){return n.k==='e';})?' err':(c.notes.some(function(n){return n.k!=='a';})?' has-warn':'')+(c.first?'':' copy');
   return '<article class="pc song'+cls+'" style="--sc:'+(SONG_COL[s.type]||'#9aa3ad')+'"><header class="pc-h"><h3>'+h(s.name)+'</h3><span class="meta">'+meta+'</span>'+acts+'</header>'+notes+body+'</article>';
 }
 
@@ -153,7 +263,7 @@ function renderSong(){
 
   // elenco delle sezioni
   const items=v.items.map(function(c,idx){
-    const sig=hash(JSON.stringify([c.s.name,c.s.it,c.s.en,c.r.error,c.notes,c.i,c.n,c.first,state.song.vista,state.editing&&state.editing.key===c.s.key?state.editing:0]));
+    const sig=hash(JSON.stringify([c.s.name,c.s.it,c.s.en,c.r.error,c.notes,c.i,c.n,c.first,state.song.vista,state.song.fix,state.editing&&state.editing.key===c.s.key?state.editing:0]));
     return {key:c.o.id,sig:sig,pid:idx,html:songCardHtml(c)};
   });
   reconcile($('c-list'),items,'c-');

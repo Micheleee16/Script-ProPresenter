@@ -4,7 +4,7 @@ function songEditApply(newLines){
   if(!m||!ed)return;
   const info=ed.side==='it'?m.itInfo:m.enInfo,box=$(ed.side==='it'?'c-it':'c-en');
   pushUndo();
-  box.value=editSongText(box.value.replace(/\r/g,''),info.lib,ed.key,ed.i,newLines);
+  box.value=editSongText(box.value.replace(/\r/g,''),info.lib,libKey(ed.side,ed.key),ed.i,newLines);
   state.editing=null;state.done=null;
   analyzeSong();
 }
@@ -12,11 +12,11 @@ function songEdit(act,btn){
   const ed=state.editing,box=btn.closest('.editor'),inp=box&&qs('.ed-in',box);
   if(act==='ed-cancel'){state.editing=null;renderSong();return;}
   if(!ed||!inp)return;
-  const m=state.song.model,info=ed.side==='it'?m.itInfo:m.enInfo,old=info.lib[ed.key].lines[ed.i];
+  const m=state.song.model,info=ed.side==='it'?m.itInfo:m.enInfo,old=info.lib[libKey(ed.side,ed.key)].lines[ed.i];
   if(act==='ed-merge'){
     const side=ed.side,boxT=$(side==='it'?'c-it':'c-en');
     pushUndo();
-    boxT.value=mergeSongLines(boxT.value.replace(/\r/g,''),info.lib,ed.key,ed.i);
+    boxT.value=mergeSongLines(boxT.value.replace(/\r/g,''),info.lib,libKey(side,ed.key),ed.i);
     state.editing=null;state.done=null;analyzeSong();return;
   }
   if(act==='ed-save'){

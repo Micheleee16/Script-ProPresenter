@@ -5,7 +5,7 @@ function readSongFile(f){
 function songSetSource(side,r){
   const box=$(side==='it'?'c-it':'c-en'),src=$('src-'+side);
   if(box.value.trim())pushUndo();
-  box.value=r.text;state.editing=null;
+  box.value=r.text;state.editing=null;state.song.autoArm=true;
   src.hidden=false;src.textContent=r.name;
   state.song.fix[side]=r.unknown||[];
   analyzeSong();
