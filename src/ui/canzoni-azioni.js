@@ -43,7 +43,7 @@ function songAct(act,id,btn){
   state.done=null;renderSong();
 }
 function songFirstProblem(){
-  const el=qs('#c-list .pc.err')||qs('#c-list .pc.has-warn')||qs('#c-info');
+  const fxc=qs('#c-list .fx-inline'),el=(fxc&&fxc.closest('.pc'))||qs('#c-list .pc.err')||qs('#c-list .pc.has-warn')||qs('#c-info');
   if(el)el.scrollIntoView({behavior:reduced()?'auto':'smooth',block:'center'});
   const pc=el&&el.classList&&el.classList.contains('pc')?el:null;if(pc)replay(pc,'flash');
 }

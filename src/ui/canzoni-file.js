@@ -9,7 +9,7 @@ function songSetSource(side,r){
   src.hidden=false;src.textContent=r.name;
   state.song.fix[side]=r.unknown||[];
   analyzeSong();
-  if((r.unknown||[]).length)setTimeout(function(){$('fx-'+side).scrollIntoView({behavior:reduced()?'auto':'smooth',block:'center'});},150);
+  if((r.unknown||[]).length)setTimeout(function(){const el=qs('#c-list .fx-inline');if(el)el.scrollIntoView({behavior:reduced()?'auto':'smooth',block:'center'});},150);
 }
 // più file insieme: si capisce quale è italiano e quale inglese
 function loadSongFiles(files,side){
@@ -43,7 +43,8 @@ function songFixRender(side){
   const G=state.song,box=$('fx-'+side),text=$(side==='it'?'c-it':'c-en').value;
   const list=(G.fix[side]||[]).filter(function(u){return text.indexOf(u.mark)>=0;});
   G.fix[side]=list;
-  box.hidden=!list.length;
+  // a sinistra solo i testi: le lettere da confermare si confermano nelle sezioni a destra
+  box.hidden=true;
   if(!list.length){box.innerHTML='';box._k='';return;}
   const k=JSON.stringify(list.map(function(u){return u.mark+u.ctx.join('')+u.suggest;}));
   if(box._k!==k){box._k=k;box.innerHTML=songFixHtml(list);}

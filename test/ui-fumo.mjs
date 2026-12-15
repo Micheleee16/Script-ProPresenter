@@ -172,13 +172,12 @@ await pg.click('#c-clear');
 await pg.setInputFiles('#cf-en', pdfEn);
 await pg.waitForFunction(() => document.getElementById('c-en').value.includes('Sure as the sun'));
 if (!/taste-en\.pdf/.test(await pg.locator('#src-en').innerText())) fail('manca il nome del file caricato (inglese)');
-if (await pg.locator('#fx-en').isVisible()) fail('il PDF inglese non dovrebbe chiedere conferme');
+if (await pg.locator('#c-list .fx-inline').count()) fail('il PDF inglese non dovrebbe chiedere conferme');
 await pg.setInputFiles('#cf-it', pdfIt);
-await pg.waitForSelector('#fx-it:not([hidden])');
-if ((await pg.locator('#fx-it .fx-row').count()) !== 2) fail('il PDF italiano dovrebbe chiedere 2 conferme');
+await pg.waitForSelector('#c-list .fx-inline');
+if (await pg.locator('#fx-it').isVisible()) fail('a sinistra non devono esserci le conferme delle lettere');
 if (!(await pg.locator('#dlbtn').isDisabled())) fail('con lettere da confermare non si deve poter scaricare');
-await pg.click('#fx-it [data-act="fx-apply"]');
-await pg.waitForFunction(() => document.getElementById('fx-it').hidden);
+for (let k = 0; k < 6 && (await pg.locator('#c-list .fx-inline [data-act="fx-one"]').count()); k++) { await pg.click('#c-list .fx-inline [data-act="fx-one"] >> nth=0'); await pg.waitForTimeout(250); }
 if ((await itBox()).includes('{?')) fail('i segnaposto non sono stati sostituiti');
 if (!(await itBox()).includes('Come il sole che sorge al mattino')) fail('la lettura del PDF italiano è sbagliata');
 if ((await nCard()) !== 19) fail('dai PDF dovrebbero uscire 19 sezioni, sono ' + (await nCard()));
