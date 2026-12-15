@@ -32,6 +32,8 @@ jobs:
           node build.mjs
           mkdir -p _site
           cp dist/Script-Pro.html _site/index.html
+          mkdir -p _site/emergenza
+          cp emergenza/index.html _site/emergenza/index.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
