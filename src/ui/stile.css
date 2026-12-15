@@ -313,6 +313,8 @@ html[data-customfont] .sl{font-weight:400}
 .more summary{cursor:pointer;padding:10px 4px;font-size:15px;font-weight:550;color:var(--accent-text);list-style:none;display:inline-flex;align-items:center;gap:8px;border-radius:8px}
 .more summary::-webkit-details-marker{display:none}
 .more summary::before{content:"";width:6px;height:6px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .35s var(--spring)}
+.opts{margin:0 0 26px}
+.opts .more{margin:0 0 2px}
 .more[open] summary::before{transform:rotate(45deg)}
 .more-b{display:grid;grid-template-columns:1fr auto;gap:12px 16px;align-items:center;margin-top:6px;padding:16px 18px;border-radius:var(--r-l);background:var(--surface);box-shadow:var(--shadow-1);font-size:15px;animation:rise .4s var(--ease)}
 .more-b .sub{grid-column:1/-1;margin:0 0 2px}

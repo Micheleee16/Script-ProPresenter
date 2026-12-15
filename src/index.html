@@ -49,6 +49,54 @@
     <div class="hero">
       <h1 class="hero-t" id="hero-t">Versetti</h1>
         </div>
+    <div class="opts">
+    <details class="more m-bibbia" id="more">
+      <summary>Impostazioni</summary>
+      <div class="more-b">
+        <label for="corto">Versetto corto sotto</label><span class="num-in"><input id="corto" type="number" inputmode="numeric" min="20" max="400" value="120"><i>caratteri</i></span>
+        <label for="max">Due versetti insieme fino a</label><span class="num-in"><input id="max" type="number" inputmode="numeric" min="60" max="600" value="200"><i>caratteri</i></span>
+        <div class="more-f">
+          <button class="link" id="reset" type="button">Ripristina</button>
+          <button class="link" id="dlpro" type="button" hidden>Scarica solo il .pro, senza immagini</button>
+        </div>
+      </div>
+    </details>
+    <details class="more m-canzoni" id="c-more" hidden>
+      <summary>Impostazioni</summary>
+      <div class="more-b">
+        <label class="chk"><input type="checkbox" id="c-video" checked><span>Video di sfondo all'inizio</span></label>
+        <div class="set-row">
+          <label for="c-vname">File video</label>
+          <div class="set-in"><input id="c-vname" type="text" value="Sfondo 1.mov" spellcheck="false" autocomplete="off"><label class="btn small file"><input class="sr" type="file" id="c-vfile" accept="video/*,.mov,.mp4,.m4v"><span>Scegli</span></label></div>
+          <p class="sub" id="c-vinfo"></p>
+        </div>
+        <div class="set-row">
+          <span class="set-t">Colori</span>
+          <div class="cols">
+            <label>Intro <input type="color" id="c-col-intro" value="#999999"></label>
+            <label>Instrumental <input type="color" id="c-col-inst" value="#999999"></label>
+            <label>Outro <input type="color" id="c-col-outro" value="#cc2929"></label>
+            <button class="link" id="c-col-reset" type="button">Ripristina</button>
+          </div>
+        </div>
+      </div>
+    </details>
+    <details class="more" id="f-more">
+      <summary>Carattere</summary>
+      <div class="more-b">
+        <div class="set-row">
+          <span class="set-t" id="f-t">Carattere delle slide</span>
+          <div class="set-in">
+            <output class="f-name" id="f-name" aria-labelledby="f-t"></output>
+            <label class="btn small file"><input class="sr" type="file" id="f-file" accept=".ttf,.otf,.woff,.ttc,font/ttf,font/otf,font/woff"><span id="f-pick">Scegli</span></label>
+            <button class="btn small ghost" id="f-rm" type="button" hidden>Togli</button>
+          </div>
+          <p class="sub" id="f-info"></p>
+        </div>
+      </div>
+    </details>
+    </div>
+
     <section class="sec m-bibbia" id="s-msg" aria-labelledby="h-msg">
       <h2 id="h-msg">Messaggio</h2>
       <div class="field" id="msgwrap">
@@ -116,17 +164,6 @@
       </div>
     </section>
 
-    <details class="more m-bibbia" id="more">
-      <summary>Impostazioni</summary>
-      <div class="more-b">
-        <label for="corto">Versetto corto sotto</label><span class="num-in"><input id="corto" type="number" inputmode="numeric" min="20" max="400" value="120"><i>caratteri</i></span>
-        <label for="max">Due versetti insieme fino a</label><span class="num-in"><input id="max" type="number" inputmode="numeric" min="60" max="600" value="200"><i>caratteri</i></span>
-        <div class="more-f">
-          <button class="link" id="reset" type="button">Ripristina</button>
-          <button class="link" id="dlpro" type="button" hidden>Scarica solo il .pro, senza immagini</button>
-        </div>
-      </div>
-    </details>
 
     <section class="sec m-canzoni" id="c-in" aria-labelledby="h-cin" hidden>
       <h2 id="h-cin">Testi</h2>
@@ -180,41 +217,7 @@ Buono sei, buono sei</pre>
       </div>
     </section>
 
-    <details class="more m-canzoni" id="c-more" hidden>
-      <summary>Impostazioni</summary>
-      <div class="more-b">
-        <label class="chk"><input type="checkbox" id="c-video" checked><span>Video di sfondo all'inizio</span></label>
-        <div class="set-row">
-          <label for="c-vname">File video</label>
-          <div class="set-in"><input id="c-vname" type="text" value="Sfondo 1.mov" spellcheck="false" autocomplete="off"><label class="btn small file"><input class="sr" type="file" id="c-vfile" accept="video/*,.mov,.mp4,.m4v"><span>Scegli</span></label></div>
-          <p class="sub" id="c-vinfo"></p>
-        </div>
-        <div class="set-row">
-          <span class="set-t">Colori</span>
-          <div class="cols">
-            <label>Intro <input type="color" id="c-col-intro" value="#999999"></label>
-            <label>Instrumental <input type="color" id="c-col-inst" value="#999999"></label>
-            <label>Outro <input type="color" id="c-col-outro" value="#cc2929"></label>
-            <button class="link" id="c-col-reset" type="button">Ripristina</button>
-          </div>
-        </div>
-      </div>
-    </details>
 
-    <details class="more" id="f-more">
-      <summary>Carattere</summary>
-      <div class="more-b">
-        <div class="set-row">
-          <span class="set-t" id="f-t">Carattere delle slide</span>
-          <div class="set-in">
-            <output class="f-name" id="f-name" aria-labelledby="f-t"></output>
-            <label class="btn small file"><input class="sr" type="file" id="f-file" accept=".ttf,.otf,.woff,.ttc,font/ttf,font/otf,font/woff"><span id="f-pick">Scegli</span></label>
-            <button class="btn small ghost" id="f-rm" type="button" hidden>Togli</button>
-          </div>
-          <p class="sub" id="f-info"></p>
-        </div>
-      </div>
-    </details>
   </main>
 
   <section class="bar" id="dock" aria-labelledby="h-dl">
