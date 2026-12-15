@@ -70,6 +70,19 @@ await pg.click('#rm-bg');
 if (await pg.locator('#slot-bg.filled').count()) fail('lo sfondo non è stato tolto');
 await chiudi();
 
+// ingrandimento: tra un passo e l'altro si vede anche l'immagine tra i passi
+await apri();
+await pg.setInputFiles('#f-sep', { name: 'Stacco.png', mimeType: 'image/png', buffer: PNG });
+await pg.waitForSelector('#slot-sep.filled');
+await chiudi();
+await pg.click('#plist button.slide >> nth=0'); await pg.waitForSelector('#viewer.show');
+const viste = [];
+for (let i = 0; i < 4; i++) { viste.push(await pg.locator('#vtitle').innerText()); if (i < 3) await pg.keyboard.press('ArrowRight'); }
+if (viste.join('|') !== 'Romani 6:5-6|Immagine tra i passi|Atti 2:1-2|Atti 2:1-2')
+  fail('ordine dell\'ingrandimento inatteso: ' + viste.join(' | '));
+await pg.keyboard.press('Escape'); await pg.waitForFunction(() => !document.getElementById('viewer').open);
+await apri(); await pg.click('#rm-sep'); await chiudi();
+
 // scarica
 const [dl] = await Promise.all([pg.waitForEvent('download'), pg.click('#dlbtn')]);
 await pg.waitForFunction(() => document.getElementById('dlbtn').dataset.state === 'done');

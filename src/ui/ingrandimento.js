@@ -1,22 +1,44 @@
 // ---------- ingrandimento ----------
+// Si sfogliano le slide nell'ordine della presentazione: tra un passo e l'altro c'è anche l'immagine
+// "tra i passi", se è stata scelta. state.view = elenco di quello che si vede; state.cur = posizione in state.view.
 let viewerOpen=false,viewerClosing=null;
+function viewList(){
+  const out=[];
+  state.flat.forEach(function(f,i){
+    if(i>0&&state.img.sep&&f.p!==state.flat[i-1].p)out.push({sep:true});
+    out.push({k:i});
+  });
+  return out;
+}
+function viewIndexOf(k){for(let i=0;i<state.view.length;i++)if(state.view[i].k===k)return i;return 0;}
+function curFlat(){const v=state.view[state.cur];return v&&v.k!==undefined?v.k:-1;}
 function showSlide(i,dir){
-  const n=state.flat.length;if(!n)return;
+  const n=state.view.length;if(!n)return;
   i=Math.max(0,Math.min(n-1,i));
   const moved=i!==state.cur;state.cur=i;
-  const d=state.flat[i],rl=rules(),vs=$('vslide'),fi=slideFitInfo(d.sl),pr=fitProblem(fi);
-  $('vtitle').textContent=d.label;
-  vs.innerHTML=slideMarkup(d.sl,d.label,rl,'div',0);
+  const it=state.view[i],vs=$('vslide');
+  const nSlides=state.view.filter(function(x){return x.k!==undefined;}).length;
+  if(it.sep){
+    $('vtitle').textContent='Immagine tra i passi';
+    vs.innerHTML='<div class="slide sepslide" role="img" aria-label="Immagine tra i passi: '+h(state.img.sep.name)+'"></div>';
+    $('vinfo').textContent=state.img.sep.name;
+    $('vnote').textContent='';
+    $('vedit').hidden=true;
+  }else{
+    const k=it.k,d=state.flat[k],rl=rules(),fi=slideFitInfo(d.sl),pr=fitProblem(fi);
+    $('vtitle').textContent=d.label;
+    vs.innerHTML=slideMarkup(d.sl,d.label,rl,'div',0);
+    $('vinfo').textContent='Slide '+(k+1)+' di '+nSlides+' · circa '+pl(fi.lines,'riga','righe');
+    $('vnote').textContent=pr?'Attenzione: '+pr.msg+'.':'';
+    // quali correzioni sono possibili su questa slide (solo dentro lo stesso passo)
+    const prev=state.flat[k-1],next=state.flat[k+1];
+    const canPrev=!!prev&&prev.p===d.p,canNext=!!next&&next.p===d.p,canSplit=d.sl.length>1;
+    $('v-pj').hidden=!canPrev;$('v-nj').hidden=!canNext;$('v-sp').hidden=!canSplit;
+    $('vedit').hidden=!(canPrev||canNext||canSplit);
+  }
   if(moved&&dir){vs.classList.remove('to-next','to-prev');void vs.offsetWidth;vs.classList.add(dir>0?'to-next':'to-prev');}
-  $('vinfo').textContent='Slide '+(i+1)+' di '+n+' · circa '+pl(fi.lines,'riga','righe');
-  $('vnote').textContent=pr?'Attenzione: '+pr.msg+'.':'';
   $('vbar').style.width=((i+1)/n*100)+'%';
   $('vprev').disabled=i===0;$('vnext').disabled=i===n-1;
-  // quali correzioni sono possibili su questa slide (solo dentro lo stesso passo)
-  const prev=state.flat[i-1],next=state.flat[i+1];
-  const canPrev=!!prev&&prev.p===d.p,canNext=!!next&&next.p===d.p,canSplit=d.sl.length>1;
-  $('v-pj').hidden=!canPrev;$('v-nj').hidden=!canNext;$('v-sp').hidden=!canSplit;
-  $('vedit').hidden=!(canPrev||canNext||canSplit);
 }
 
 // ---------- unire e separare i versetti dall'ingrandimento ----------
@@ -27,17 +49,18 @@ function setJoin(p,left,joined){
   if(!Object.keys(ov).length)delete state.ov[key];
 }
 function editSlide(kind){
-  const d=state.flat[state.cur];if(!d)return;
+  const ci=curFlat(),d=state.flat[ci];if(!d)return;
   let p=d.p,first=d.sl[0][0];
   if(kind==='split')d.sl.slice(0,-1).forEach(function(v){setJoin(p,v[0],false);});
   else if(kind==='next')setJoin(p,d.sl[d.sl.length-1][0],true);
-  else if(kind==='prev'){const pv=state.flat[state.cur-1];setJoin(p,pv.sl[pv.sl.length-1][0],true);first=pv.sl[0][0];}
+  else if(kind==='prev'){const pv=state.flat[ci-1];setJoin(p,pv.sl[pv.sl.length-1][0],true);first=pv.sl[0][0];}
   state.done=null;
   render();
   // resta sulla slide che contiene lo stesso versetto di prima
   let idx=0;
   state.flat.forEach(function(f,i){if(f.p===p&&f.sl.some(function(v){return v[0]===first;}))idx=i;});
-  showSlide(idx,0);
+  state.view=viewList();state.cur=-1;
+  showSlide(viewIndexOf(idx),0);
   replay($('vslide'),'edited');
 }
 function bindEdit(){
@@ -49,7 +72,8 @@ function openViewer(i){
   const v=$('viewer');if(!v.showModal||viewerOpen)return;
   v.classList.toggle('bg-on',!!state.img.bg);
   v.style.setProperty('--bgimg',state.img.bg?'url("'+state.img.bg.url+'")':'none');
-  state.cur=-1;showSlide(i,0);
+  v.style.setProperty('--sepimg',state.img.sep?'url("'+state.img.sep.url+'")':'none');
+  state.view=viewList();state.cur=-1;showSlide(viewIndexOf(i),0);
   v.showModal();viewerOpen=true;
   requestAnimationFrame(function(){requestAnimationFrame(function(){v.classList.add('show');});});
 }

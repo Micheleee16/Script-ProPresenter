@@ -534,6 +534,7 @@ html[data-customfont] .f-prev{font-weight:400}
 .v-bar i{display:block;height:100%;width:0;background:var(--accent);border-radius:2px;transition:width .5s var(--ease)}
 .v-note{font-size:13px;color:var(--warn);min-height:1.4em}
 .v-edit{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.slide.sepslide,.bg-on .slide.sepslide{background:#000 var(--sepimg,none) center/cover no-repeat}
 .v-slide.edited .slide{animation:pop .5s var(--spring)}
 
 /* ---------- avviso rapido ---------- */
