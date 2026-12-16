@@ -35,7 +35,7 @@ await incolla('c-it', IT); await incolla('c-en', EN); await attendi();
 const en = await pg.inputValue('#c-en');
 if (!en.includes('Open your eyes and see\nMighty and Great is He\n(Mighty and Great is He)')) fail('la riga inglese non è stata divisa: ' + JSON.stringify(en));
 const nota = await pg.locator(card('Bridge') + ' >> .note.a').first().innerText().catch(() => '');
-if (!/Modificato in automatico/.test(nota) || !/divisa in 3/.test(nota)) fail('manca l\'avviso della divisione automatica: ' + nota);
+if (!/Sistemato in automatico/i.test(nota) || !/divisa in 3/i.test(nota)) fail('manca l\'avviso della divisione automatica: ' + nota);
 if (await pg.locator(card('Bridge') + ' >> .cell.mis').count()) fail('dopo la divisione il Bridge dovrebbe essere in pari');
 // Annulla: torna la riga com'era e non si divide più da sola
 await pg.click(card('Bridge') + ' >> [data-act="auto-undo"]'); await attendi();
@@ -56,7 +56,7 @@ await incolla('c-it', IT2); await incolla('c-en', EN2); await attendi();
 const nomi = await pg.evaluate(() => [...document.querySelectorAll('#c-list .pc h3')].map((h) => h.textContent));
 if (nomi.join('|') !== 'Verse 1|Chorus|Tag') fail('i nomi devono essere quelli inglesi: ' + nomi.join('|'));
 const tag = await pg.locator(card('Tag')).innerText();
-if (!/Abbinata in automatico/.test(tag)) fail('Tag inglese e Finale italiano dovrebbero essere abbinati, con avviso: ' + tag);
+if (!/Sistemato in automatico/i.test(tag) || !/Sezione abbinata/i.test(tag)) fail('Tag inglese e Finale italiano dovrebbero essere abbinati, con avviso: ' + tag);
 if (!/CINQUE/.test(tag)) fail('la slide del Tag dovrebbe avere il testo italiano del Finale');
 // correggere una riga italiana di una sezione abbinata finisce nel Finale
 await pg.click(card('Tag') + ' >> .cell.it >> button.ln');
@@ -76,9 +76,17 @@ await pg.click('#c-clear');
 await pg.setInputFiles('#cf-en', FX('taste-en.pdf'));
 await pg.waitForFunction(() => document.getElementById('c-en').value.includes('Sure as the sun'));
 await pg.setInputFiles('#cf-it', FX('taste-it.pdf'));
-await pg.waitForSelector('#c-list .fx-inline');
-if (!(await pg.locator('#c-list mark.fxm').count())) fail('le lettere da confermare non sono evidenziate');
-if ((await pg.locator('#c-list .fx-inline [data-act="fx-one"]').count()) < 2) fail('attese almeno 2 conferme dentro le sezioni');
+await pg.waitForFunction(() => document.getElementById('c-it').value.includes('Come il sole'));
+await attendi();
+// le lettere con una proposta si mettono da sole, e si dice dove
+if ((await pg.inputValue('#c-it')).includes('{?')) fail('le lettere del PDF dovrebbero essere state messe da sole');
+const fxNote = await pg.locator('#c-list .pc:has(h3:text-is("Verse 1")) >> nth=0 >> .auto-l').innerText().catch(() => '');
+if (!/Lettere del PDF italiano completate/i.test(fxNote) || !/mattino/.test(fxNote)) fail('manca l\'avviso delle lettere completate: ' + fxNote);
+if (await pg.locator('#c-list .fx-inline').count()) fail('non dovrebbero restare lettere da confermare');
+// Annulla: tornano da confermare, dentro la sezione
+await pg.click('#c-list .pc:has(h3:text-is("Verse 1")) >> nth=0 >> .auto-l [data-act="auto-undo"]'); await attendi();
+if (!(await pg.inputValue('#c-it')).includes('ma{?1}no')) fail('Annulla non ha rimesso le lettere da confermare');
+if (!(await pg.locator('#c-list .fx-inline').count()) || !(await pg.locator('#c-list mark.fxm').count())) fail('dopo Annulla manca la conferma dentro la sezione');
 for (let k = 0; k < 6 && (await pg.locator('#c-list .fx-inline [data-act="fx-one"]').count()); k++) { await pg.click('#c-list .fx-inline [data-act="fx-one"] >> nth=0'); await attendi(); }
 if ((await pg.inputValue('#c-it')).includes('{?')) fail('le lettere non sono state sostituite');
 if (await pg.locator('#c-list .fx-inline').count()) fail('dopo le conferme il riquadro deve sparire');

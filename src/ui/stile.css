@@ -353,6 +353,17 @@ input:focus-visible+.sw{outline:3px solid var(--accent-ring);outline-offset:2px}
 .note.e{background:transparent;padding:0}.note.e svg{color:var(--err-fill)}
 .note.a{background:var(--fill)}.note.a svg{color:var(--accent-text)}
 .note .link{margin-left:4px}
+.note.a>span{min-width:0}
+.auto-h{display:block;font-weight:650;margin-bottom:8px}
+.auto-l{display:grid;gap:10px}
+.auto-l>li+li{border-top:1px solid var(--sep);padding-top:10px}
+.auto-what{display:flex;align-items:baseline;gap:10px;font-size:12.5px;font-weight:600;color:color-mix(in srgb,var(--muted) 75%,var(--ink));text-transform:uppercase;letter-spacing:.03em}
+.auto-what .auto-undo{margin-left:auto;text-transform:none;letter-spacing:0;font-size:13px}
+.auto-from{margin-top:4px;color:color-mix(in srgb,var(--muted) 75%,var(--ink));text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--muted) 60%,transparent)}
+.auto-to{display:grid;gap:2px;margin-top:6px;padding-left:12px;border-left:2px solid var(--accent);font-weight:520}
+.auto-fix{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:4px;font-weight:520}
+.auto-fix ins{text-decoration:none;background:color-mix(in srgb,var(--accent) 28%,transparent);border-radius:3px;color:inherit;font-weight:700}
+.auto-pair{margin-top:4px}
 .fx-inline{display:grid;gap:8px;margin:0 0 12px;padding:10px 12px;border-radius:12px;background:var(--warn-bg);font-size:13.5px}
 .fx-inline .fx-h{color:var(--muted);font-size:12.5px;margin-top:-4px}
 mark.fxm{background:var(--warn-fill);color:#000;border-radius:4px;padding:0 2px}

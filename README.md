@@ -12,7 +12,9 @@ ProPresenter 7:
   una sezione italiana che nell'inglese non c'è viene segnalata.
   Quando un testo arriva incollato o da file e una sezione ha meno righe dell'altra, le righe lunghe vengono
   divise da sole nei punti naturali (parentesi, barre, maiuscole a metà riga, virgole): ogni divisione è
-  scritta sulla sezione con «Annulla». Le lettere che un PDF non fa leggere si confermano dentro la sezione.
+  scritta sulla sezione con «Annulla». Le lettere che un PDF non fa leggere vengono completate da sole con la
+  proposta (scritto sulla sezione, con «Annulla»); se non c'è una proposta si confermano dentro la sezione.
+  Tutto quello che l'app cambia da sola è nel riquadro «Sistemato in automatico» di ogni sezione.
   Ogni sezione è un gruppo di ProPresenter (nome e colore); con «+ Slide vuota» si aggiunge una slide vuota
   (un gruppo grigio «Slide vuota») tra un gruppo e l'altro.
   Le sezioni si spostano trascinandole dalla maniglia a sinistra del nome (o con le frecce).

@@ -7,9 +7,18 @@ function songSetSource(side,r){
   if(box.value.trim())pushUndo();
   box.value=r.text;state.editing=null;state.song.autoArm=true;
   src.hidden=false;src.textContent=r.name;
-  state.song.fix[side]=r.unknown||[];
+  // lettere del PDF che non si leggono: dove c'è una proposta si usa subito, e si annota (con Annulla)
+  const G=state.song,left=[];
+  G.auto=G.auto.filter(function(a){return !(a.kind==='fix'&&a.side===side);});
+  (r.unknown||[]).forEach(function(u){
+    const v=String(u.suggest||'').trim();
+    if(!v){left.push(u);return;}
+    box.value=box.value.split(u.mark).join(v);
+    G.auto.push({kind:'fix',side:side,mark:u.mark,val:v,ctx:u.ctx.slice(),suggest:u.suggest});
+  });
+  G.fix[side]=left;
   analyzeSong();
-  if((r.unknown||[]).length)setTimeout(function(){const el=qs('#c-list .fx-inline');if(el)el.scrollIntoView({behavior:reduced()?'auto':'smooth',block:'center'});},150);
+  if(left.length)setTimeout(function(){const el=qs('#c-list .fx-inline');if(el)el.scrollIntoView({behavior:reduced()?'auto':'smooth',block:'center'});},150);
 }
 // più file insieme: si capisce quale è italiano e quale inglese
 function loadSongFiles(files,side){

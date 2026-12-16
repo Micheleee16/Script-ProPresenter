@@ -80,16 +80,26 @@ function autoSplitAll(m){
     if(!plan)return;
     if(k!==force&&plan.some(function(e){return G.autoNo.indexOf(autoSig(k,side,short[e.j]))>=0;}))return;
     // dall'ultima riga alla prima, rileggendo il testo ogni volta: gli indici delle righe prima restano validi
+    const mine=[];
     plan.slice().reverse().forEach(function(e){
       const box=sideBox(side),info=parseSongText(box.value.replace(/\r/g,''),side==='it'?'Italiano':'Inglese');
       box.value=editSongText(box.value.replace(/\r/g,''),info.lib,side==='it'?s.itKey:k,e.j,e.parts);
-      done.push({key:k,name:s.name,side:side,orig:short[e.j],parts:e.parts});
+      mine.unshift({key:k,name:s.name,side:side,orig:short[e.j],parts:e.parts});
     });
+    Array.prototype.push.apply(done,mine);   // nell'avviso, dall'alto in basso
   });
   return done;
 }
+function fixWords(a){return a.ctx.map(function(w){return {from:w,to:w.split(a.mark).join(a.val)};});}
 function autoRevert(i){
   const G=state.song,a=G.auto[i];if(!a)return;
+  if(a.kind==='fix'){
+    // si rimettono le lettere da confermare: la scheda chiede di nuovo
+    const box=sideBox(a.side);pushUndo();
+    fixWords(a).forEach(function(x){box.value=box.value.split(x.to).join(x.from);});
+    G.fix[a.side]=(G.fix[a.side]||[]).concat([{mark:a.mark,suggest:a.suggest,ctx:a.ctx}]);
+    G.auto.splice(i,1);state.done=null;analyzeSong();toast('Lettere da confermare');return;
+  }
   const box=sideBox(a.side),lang=a.side==='it'?'Italiano':'Inglese',key=libKey(a.side,a.key);
   let info=parseSongText(box.value.replace(/\r/g,''),lang),lines=(info.lib[key]||{}).lines||[],j=-1;
   for(let x=0;x+a.parts.length<=lines.length;x++)if(a.parts.every(function(p,y){return lines[x+y]===p;})){j=x;break;}
@@ -122,6 +132,7 @@ function analyzeSong(){
   }
   // le divisioni automatiche che non ci sono più nel testo (righe cambiate a mano) non si mostrano più
   G.auto=G.auto.filter(function(a){
+    if(a.kind==='fix'){const t=sideBox(a.side).value;return fixWords(a).some(function(x){return t.indexOf(x.to)>=0;});}
     const lib=(a.side==='it'?it:en).lib,s=m.secs[a.key],l=lib[a.side==='it'&&s?s.itKey:a.key];
     return l&&a.parts.every(function(p){return l.lines.indexOf(p)>=0;});
   });
@@ -135,19 +146,34 @@ function analyzeSong(){
 }
 
 // ---------- che cosa mostrare ----------
+// Tutto quello che l'app ha cambiato da sola in una sezione, in un unico riquadro
+function autoBoxHtml(s,key,m){
+  const G=state.song,rows=[],undo=function(ai){return '<button type="button" class="link auto-undo" data-act="auto-undo" data-a="'+ai+'">Annulla</button>';};
+  G.auto.forEach(function(a,ai){
+    if(a.kind==='fix'){
+      const lines=a.side==='it'?s.it:s.en,ws=fixWords(a).filter(function(x){return lines.some(function(l){return l.indexOf(x.to)>=0;});});
+      if(!ws.length)return;
+      rows.push('<li><div class="auto-what">Lettere del PDF '+(a.side==='it'?'italiano':'inglese')+' completate'+undo(ai)+'</div><div class="auto-fix">'+
+        ws.map(function(x){return '<span>'+x.from.split(a.mark).map(h).join('<ins>'+h(a.val)+'</ins>')+'</span>';}).join('')+'</div></li>');
+      return;
+    }
+    if(a.key!==key)return;
+    rows.push('<li><div class="auto-what">Riga '+(a.side==='it'?'italiana':'inglese')+' divisa in '+a.parts.length+undo(ai)+'</div>'+
+      '<div class="auto-from">'+h(a.orig)+'</div><ol class="auto-to">'+a.parts.map(function(p){return '<li>'+h(p)+'</li>';}).join('')+'</ol></li>');
+  });
+  (m.paired||[]).forEach(function(pp){
+    if(pp.key===key)rows.push('<li><div class="auto-what">Sezione abbinata</div><div class="auto-pair">Inglese «'+h(pp.enName)+'» con italiano «'+h(pp.itName)+'»</div></li>');
+  });
+  return rows.length?'<b class="auto-h">Sistemato in automatico</b><ul class="auto-l">'+rows.join('')+'</ul>':'';
+}
 function songView(G){
   G.auto=G.auto||[];
   let m=G.model,blocks=[],items=[],errors=[],slides=0,nWarn=0,nMis=0,misSig=[],seen={};
   G.order.forEach(function(o,i){
     const s=m.secs[o.key],r=sectionSlides(s),notes=[],first=!seen[o.key]||o.key==='blank';seen[o.key]=1;
     if(first){
-      G.auto.forEach(function(a,ai){
-        if(a.key!==o.key)return;
-        notes.push({k:'a',html:'<b>Modificato in automatico</b>: riga '+(a.side==='it'?'italiana':'inglese')+' «'+h(a.orig)+'» divisa in '+a.parts.length+': '+a.parts.map(function(p){return '«'+h(p)+'»';}).join(' · ')+' <button type="button" class="link" data-act="auto-undo" data-a="'+ai+'">Annulla</button>'});
-      });
-      (m.paired||[]).forEach(function(pp){
-        if(pp.key===o.key)notes.push({k:'a',html:'<b>Abbinata in automatico</b>: la sezione inglese «'+h(pp.enName)+'» con quella italiana «'+h(pp.itName)+'» (hanno nomi diversi).'});
-      });
+      const box=autoBoxHtml(s,o.key,m);
+      if(box)notes.push({k:'a',html:box});
       if(r.note){notes.push({k:'w',msg:r.note});nWarn++;}
     }
     if(r.error){if(first)notes.push({k:'e',msg:r.error});if(errors.indexOf(r.error)<0)errors.push(r.error);}
