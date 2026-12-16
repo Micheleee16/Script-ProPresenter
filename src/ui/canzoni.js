@@ -20,8 +20,8 @@ function fitLines(text){
 function songPreviewHtml(s,r){
   let out='<div class="sprev">';
   r.slides.forEach(function(sl){
-    const rows=fitLines(sl.it[0]),long=rows>2;
-    out+='<figure class="sp'+(long?' long':'')+'"><div class="sl"><span class="sl-it">'+h(upper(sl.it[0]))+'</span><span class="sl-lb">SONGS</span>'+(long?'<span class="sl-tag">'+rows+' righe: non entra</span>':'')+'</div><figcaption>'+h(upper(sl.en.join(' / ')))+'</figcaption></figure>';
+    const rows=fitLines(sl.it[0]),long=rows>1;
+    out+='<figure class="sp'+(long?' long':'')+'"><div class="sl"><span class="sl-it">'+h(upper(sl.it[0]))+'</span><span class="sl-lb">SONGS</span>'+(long?'<span class="sl-tag">Non entra in un rigo</span>':'')+'</div><figcaption>'+h(upper(sl.en.join(' / ')))+'</figcaption></figure>';
   });
   return out+'</div>';
 }
@@ -90,6 +90,19 @@ function autoSplitAll(m){
   });
   return done;
 }
+// Accenti scritti con l'apostrofo nel testo italiano: si correggono nel testo (senza spostare il cursore)
+// e si annotano. Non c'è Annulla: si può sempre correggere la riga toccandola.
+function songAutoAccents(){
+  const G=state.song,box=$('c-it'),v=box.value.replace(/\r/g,''),r=fixAccents(v);
+  if(!r.changes.length)return;
+  const focus=document.activeElement===box,c0=box.selectionStart,c1=box.selectionEnd;
+  const shift=function(c){let d=0;r.changes.forEach(function(x){if(x.at+x.from.length<=c)d+=x.from.length-x.to.length;});return c-d;};
+  box.value=r.text;
+  if(focus)box.setSelectionRange(shift(c0),shift(c1));
+  r.changes.forEach(function(x){
+    if(!G.auto.some(function(a){return a.kind==='acc'&&a.from===x.from;}))G.auto.push({kind:'acc',side:'it',from:x.from,to:x.to});
+  });
+}
 function fixWords(a){return a.ctx.map(function(w){return {from:w,to:w.split(a.mark).join(a.val)};});}
 function autoRevert(i){
   const G=state.song,a=G.auto[i];if(!a)return;
@@ -121,6 +134,7 @@ function analyzeSong(){
   const G=state.song;
   state.done=null;
   songAutoFix('it');songAutoFix('en');
+  songAutoAccents();
   songFixRender('it');songFixRender('en');
   let itT=$('c-it').value,enT=$('c-en').value;
   $('c-wrap').classList.toggle('has-text',!!(itT.trim()||enT.trim()));
@@ -133,6 +147,7 @@ function analyzeSong(){
   }
   // le divisioni automatiche che non ci sono più nel testo (righe cambiate a mano) non si mostrano più
   G.auto=G.auto.filter(function(a){
+    if(a.kind==='acc')return sideBox('it').value.indexOf(a.to)>=0;
     if(a.kind==='fix'){const t=sideBox(a.side).value;return fixWords(a).some(function(x){return t.indexOf(x.to)>=0;});}
     const lib=(a.side==='it'?it:en).lib,s=m.secs[a.key],l=lib[a.side==='it'&&s?s.itKey:a.key];
     return l&&a.parts.every(function(p){return l.lines.indexOf(p)>=0;});
@@ -148,7 +163,56 @@ function analyzeSong(){
 
 // ---------- che cosa mostrare ----------
 // Tutto quello che l'app ha cambiato da sola in una sezione, in un unico riquadro
-function autoBoxHtml(s,key,m){
+// Nelle canzoni ogni slide ha UN rigo: una riga che andrebbe a capo diventa più slide, divisa nei punti
+// naturali (virgole, maiuscole…) o tra le parole, con pezzi il più possibile uguali. L'inglese resta lo stesso.
+// Poi, se scelto nelle impostazioni, si toglie la punteggiatura a fine riga.
+// parole che non chiudono bene una slide: articoli, preposizioni, congiunzioni
+const ONE_ROW_WEAK={};('il lo la i gli le un uno una di a da in con su per tra fra e ed o che del della dei delle al alla nel nella mi ti si ci vi non ma se come the a an of to and or in on for with my your his her our their is are')
+  .split(' ').forEach(function(w){ONE_ROW_WEAK[w]=1;});
+function oneRowParts(text){
+  if(fitLines(text)<=1)return null;
+  const toks=[],re=/\S+/g;let m;
+  while((m=re.exec(text)))toks.push(m.index);
+  if(toks.length<2)return null;
+  const nat={};splitPoints(text).forEach(function(c){nat[c.at]=c.cost;});
+  const cuts=toks.slice(1),tot=text.length;
+  for(let k=2;k<=4&&k<=toks.length;k++){
+    let best=null;
+    const pick=function(from,left,chosen){
+      if(left===0){
+        const pts=[0].concat(chosen.map(function(i){return cuts[i];})).concat([tot]),parts=[];
+        for(let x=0;x+1<pts.length;x++)parts.push(text.slice(pts[x],pts[x+1]).trim());
+        if(parts.some(function(p){return !p||fitLines(p)>1;}))return;
+        let cost=chosen.reduce(function(c,i){
+          const prev=(text.slice(0,cuts[i]).match(/(\S+)\s*$/)||['',''])[1].toLowerCase().replace(/[^\p{L}']/gu,'');
+          return c+(nat[cuts[i]]!==undefined?nat[cuts[i]]:.35)+(ONE_ROW_WEAK[prev]?.6:0);
+        },0);
+        const avg=tot/parts.length;parts.forEach(function(p){cost+=Math.abs(p.length-avg)/tot;});
+        if(!best||cost<best.cost)best={cost:cost,parts:parts};
+        return;
+      }
+      for(let i=from;i<cuts.length;i++){chosen.push(i);pick(i+1,left-1,chosen);chosen.pop();}
+    };
+    pick(0,k-1,[]);
+    if(best)return best.parts;
+  }
+  return null;
+}
+function stripEnd(t){return /\.\.\.[)"»”’]*$/.test(t)?t:t.replace(/\s*[,.;:]+(?=[)"»”’]*$)/,'');}
+function oneRowSlides(r){
+  const longs=[];
+  if(r.error||r.blank||!r.slides)return longs;
+  const out=[],punt=store('versi.punt')==='1';
+  r.slides.forEach(function(sl){
+    const parts=oneRowParts(sl.it[0]);
+    if(parts){longs.push({orig:sl.it[0],parts:parts});parts.forEach(function(p){out.push({it:[p],en:sl.en});});}
+    else out.push(sl);
+  });
+  r.longs=longs;
+  r.slides=punt?out.map(function(sl){return {it:sl.it.map(stripEnd),en:sl.en.map(stripEnd)};}):out;
+  return longs;
+}
+function autoBoxHtml(s,key,m,longs){
   const G=state.song,rows=[],undo=function(ai){return '<button type="button" class="link auto-undo" data-act="auto-undo" data-a="'+ai+'">Annulla</button>';};
   G.auto.forEach(function(a,ai){
     if(a.kind==='fix'){
@@ -158,9 +222,18 @@ function autoBoxHtml(s,key,m){
         ws.map(function(x){return '<span>'+x.from.split(a.mark).map(h).join('<ins>'+h(a.val)+'</ins>')+'</span>';}).join('')+'</div></li>');
       return;
     }
+    if(a.kind==='acc')return;
     if(a.key!==key)return;
     rows.push('<li><div class="auto-what">Riga '+(a.side==='it'?'italiana':'inglese')+' divisa in '+a.parts.length+undo(ai)+'</div>'+
       '<div class="auto-from">'+h(a.orig)+'</div><ol class="auto-to">'+a.parts.map(function(p){return '<li>'+h(p)+'</li>';}).join('')+'</ol></li>');
+  });
+  const acc=G.auto.filter(function(a){
+    return a.kind==='acc'&&s.it.some(function(l){return new RegExp('(^|[^\\p{L}])'+a.to.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![\\p{L}])','u').test(l);});
+  });
+  if(acc.length)rows.push('<li><div class="auto-what">Accenti corretti</div><div class="auto-fix">'+acc.map(function(a){return '<span>'+h(a.from)+' → <ins>'+h(a.to)+'</ins></span>';}).join('')+'</div></li>');
+  (longs||[]).forEach(function(x){
+    rows.push('<li><div class="auto-what">Riga troppo lunga: divisa in '+x.parts.length+' slide</div>'+
+      '<div class="auto-from">'+h(x.orig)+'</div><ol class="auto-to">'+x.parts.map(function(p){return '<li>'+h(p)+'</li>';}).join('')+'</ol></li>');
   });
   (m.paired||[]).forEach(function(pp){
     if(pp.key===key)rows.push('<li><div class="auto-what">Sezione abbinata</div><div class="auto-pair">Inglese «'+h(pp.enName)+'» con italiano «'+h(pp.itName)+'»</div></li>');
@@ -172,8 +245,9 @@ function songView(G){
   let m=G.model,blocks=[],items=[],errors=[],slides=0,nWarn=0,nMis=0,misSig=[],seen={};
   G.order.forEach(function(o,i){
     const s=m.secs[o.key],r=sectionSlides(s),notes=[],first=!seen[o.key]||o.key==='blank';seen[o.key]=1;
+    const longs=oneRowSlides(r);
     if(first){
-      const box=autoBoxHtml(s,o.key,m);
+      const box=autoBoxHtml(s,o.key,m,longs);
       if(box)notes.push({k:'a',html:box});
       if(r.note){notes.push({k:'w',msg:r.note});nWarn++;}
     }
@@ -182,8 +256,8 @@ function songView(G){
       if(r.mismatch.length&&first){notes.push(songMismatchNote(s,r));nWarn++;nMis++;misSig.push(s.key+r.counts.join('/'));}
       r.slides.forEach(function(sl,j){
       const rows=fitLines(sl.it[0]);
-      if(rows>2&&first){
-        notes.push({k:'w',msg:'Slide '+(j+1)+': la riga va su '+rows+' righe'});
+      if(rows>1&&first){
+        notes.push({k:'w',msg:'Slide '+(j+1)+': la riga non entra in un rigo e non c\'è un punto dove dividerla'});
         nWarn++;
       }
       });
@@ -223,7 +297,9 @@ function songPairsHtml(s,r){
   r.groups.forEach(function(g){
     const rows=g.it.length,mis=g.it.length!==g.en.length,cls=mis?' mis':'';
     g.it.forEach(function(l,j){
-      out+='<div class="cell it'+cls+'" style="grid-area:'+(row+j)+'/1"><span class="no">'+(++slideNo)+'</span>'+lineHtml('it',s.key,g.itFrom-1+j,l,l.toUpperCase())+'</div>';
+      const lg=(r.longs||[]).filter(function(x){return x.orig===l;})[0],n0=slideNo+1;
+      slideNo+=lg?lg.parts.length:1;
+      out+='<div class="cell it'+cls+(lg?' split':'')+'" style="grid-area:'+(row+j)+'/1"><span class="no">'+(lg?n0+'-'+slideNo:n0)+'</span>'+lineHtml('it',s.key,g.itFrom-1+j,l,l.toUpperCase())+(lg?'<span class="mtag">Non entra in un rigo: diventa '+lg.parts.length+' slide</span>':'')+'</div>';
     });
     let html='<div class="cell en'+cls+'" style="grid-area:'+row+'/2/span '+rows+'">';
     g.en.forEach(function(l,j){html+=lineHtml('en',s.key,g.enFrom-1+j,l,l);});
@@ -291,7 +367,7 @@ function renderSong(){
 
   // elenco delle sezioni
   const items=v.items.map(function(c,idx){
-    const sig=hash(JSON.stringify([c.s.name,c.s.it,c.s.en,c.r.error,c.notes,c.i,c.n,c.first,state.song.vista,state.song.fix,state.editing&&state.editing.key===c.s.key?state.editing:0]));
+    const sig=hash(JSON.stringify([c.s.name,c.s.it,c.s.en,c.r.error,c.notes,c.i,c.n,c.first,state.song.vista,state.song.fix,store('versi.punt'),c.r.slides,state.editing&&state.editing.key===c.s.key?state.editing:0]));
     return {key:c.o.id,sig:sig,pid:idx,html:songCardHtml(c)};
   });
   reconcile($('c-list'),items,'c-');

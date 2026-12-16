@@ -129,6 +129,26 @@ await incolla('c-it', IT); await incolla('c-en', EN); await attendi(); await pg.
 await pg.reload(); await pg.waitForSelector('#c-list .pc');
 if (!(await pg.locator(card('Bridge') + ' >> .note.a').count())) fail('dopo il ricaricamento l\'avviso della divisione si è perso');
 
+// ---- accenti e punteggiatura a fine riga
+await pg.click('#c-clear');
+await incolla('c-it', "Strofa\nE' Lui il Re,\nperche' ci ama.\n"); await incolla('c-en', 'Verse\nHe is the King,\nfor He loves us.\n'); await attendi();
+if (!(await pg.inputValue('#c-it')).includes('È Lui il Re,\nperché ci ama.')) fail('accenti non corretti: ' + (await pg.inputValue('#c-it')));
+if (!/Accenti corretti/i.test(await pg.locator('#c-list .auto-l').first().innerText())) fail('manca l\'avviso degli accenti');
+await pg.click('#c-views [data-v="preview"]'); await attendi();
+let sl = await pg.locator('#c-list .sprev .sl-it').allInnerTexts();
+if (sl[0] !== 'È LUI IL RE,') fail('senza l\'opzione la virgola resta: ' + sl[0]);
+await pg.click('#gear'); await pg.waitForSelector('#settings.show'); await pg.waitForTimeout(450);
+await pg.click('label:has(#c-punt)');
+await pg.click('#set-close'); await pg.waitForFunction(() => !document.getElementById('settings').open);
+sl = await pg.locator('#c-list .sprev .sl-it').allInnerTexts();
+if (sl.join('|') !== 'È LUI IL RE|PERCHÉ CI AMA') fail('punteggiatura a fine riga non tolta: ' + sl.join('|'));
+const fc = await pg.locator('#c-list .sprev figcaption').allInnerTexts();
+if (fc.join('|') !== 'HE IS THE KING|FOR HE LOVES US') fail('punteggiatura non tolta dalle note: ' + fc.join('|'));
+await pg.click('#gear'); await pg.waitForSelector('#settings.show'); await pg.waitForTimeout(450);
+await pg.click('label:has(#c-punt)');
+await pg.click('#set-close'); await pg.waitForFunction(() => !document.getElementById('settings').open);
+await pg.click('#c-views [data-v="table"]');
+
 // una bozza salvata prima della correzione automatica: le lettere si completano da sole anche lì
 await pg.evaluate(() => {
   localStorage.setItem('versi.bozza', JSON.stringify({ v: 1, t: Date.now(), mode: 'canzoni', msg: '', it: 'Strofa\nEro ro{?2}o e legato\n', en: 'Verse\nI was bound and broken\n',

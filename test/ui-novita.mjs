@@ -60,13 +60,16 @@ if (nSl !== 28) fail('l\'anteprima dovrebbe mostrare le 28 slide delle sezioni u
 if (!/SONGS/.test(await pg.locator('#c-list .sl-lb >> nth=0').innerText())) fail('manca SONGS nell\'anteprima');
 if (!(await pg.locator('#c-list .sprev figcaption').first().innerText()).includes('SURE AS THE SUN')) fail('mancano le note nell\'anteprima');
 if (await pg.locator('#c-list button.ln').count()) fail('nell\'anteprima non si modificano le righe');
-// riga molto lunga: si segnala con la misura vera
+// riga troppo lunga per un rigo: diventa più slide, e si dice
 await pg.click('#c-views [data-v="table"]');
 const lunga = 'Questa è una riga italiana davvero troppo lunga per entrare tutta nella casella della slide di ProPresenter senza andare a capo più volte';
 await pg.fill('#c-it', fx('taste-it.txt').replace('Libero\n', lunga + '\n')); await pg.waitForFunction(() => document.body.innerText.includes('QUESTA È UNA RIGA ITALIANA'));
+if (!/Riga troppo lunga: divisa in/i.test(await pg.locator('#c-list .auto-l').first().innerText())) fail('manca l\'avviso della riga troppo lunga divisa in più slide');
+if (!(await pg.locator('#c-list .cell.it.split').count())) fail('nella tabella la riga lunga dovrebbe dire che diventa più slide');
 await pg.click('#c-views [data-v="preview"]');
-await pg.waitForSelector('#c-list .sp.long');
-if (!/righe: non entra/.test(await pg.locator('#c-list .sl-tag').first().innerText())) fail('manca l\'etichetta della riga che non entra');
+await pg.waitForSelector('#c-list .sprev');
+if (await pg.locator('#c-list .sp.long').count()) fail('dopo la divisione nessuna slide dovrebbe andare a capo');
+if (!(await pg.locator('#c-list .sprev .sl-it').allInnerTexts()).some((t) => /^QUESTA È UNA RIGA/.test(t) && !/PIÙ VOLTE$/.test(t))) fail('la riga lunga non è stata divisa in più slide');
 await pg.click('#c-views [data-v="table"]');
 await pg.fill('#c-it', fx('taste-it.txt')); await pg.waitForFunction(() => !document.body.innerText.includes('QUESTA È UNA RIGA ITALIANA'));
 

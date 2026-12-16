@@ -121,5 +121,7 @@ function bindSong(){
   $('c-sum-go').addEventListener('click',songFirstProblem);
   $('c-video').addEventListener('change',function(){store('versi.video',$('c-video').checked?'1':'0');state.done=null;renderDock();});
   $('c-video').checked=store('versi.video')!=='0';
+  $('c-punt').checked=store('versi.punt')==='1';
+  $('c-punt').addEventListener('change',function(){store('versi.punt',$('c-punt').checked?'1':'0');state.done=null;renderSong();});
 }
 

@@ -15,6 +15,10 @@ ProPresenter 7:
   scritta sulla sezione con «Annulla». Le lettere che un PDF non fa leggere vengono completate da sole con la
   proposta (scritto sulla sezione, con «Annulla»); se non c'è una proposta si confermano dentro la sezione.
   Tutto quello che l'app cambia da sola è nel riquadro «Sistemato in automatico» di ogni sezione.
+  Ogni slide di una canzone ha un solo rigo: una riga che andrebbe a capo diventa più slide, divisa in un
+  punto naturale (mai dopo «la», «di», «il»…). Nelle impostazioni si può togliere la punteggiatura a fine riga.
+- Accenti scritti con l'apostrofo («E'», «perche'», «puo'») corretti da soli nelle canzoni e nei versetti,
+  senza toccare «po'», «l'amore» o le citazioni tra apici; ogni correzione è scritta sulla scheda.
   Ogni sezione è un gruppo di ProPresenter (nome e colore); con «+ Slide vuota» si aggiunge una slide vuota
   (un gruppo grigio «Slide vuota») tra un gruppo e l'altro.
   Le sezioni si spostano trascinandole dalla maniglia a sinistra del nome (o con le frecce).

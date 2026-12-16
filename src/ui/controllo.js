@@ -81,6 +81,7 @@ function render(){
     const p=o.p;p.ov=state.ov[ovKey(p)];
     let g=groupWith(p.verses,rl.corto,rl.max,p.ov),notes=[],slides='';
     (byPid[p.pid]||[]).forEach(function(w){notes.push({k:'w',msg:w.msg});});
+    if(p.acc)notes.push({k:'a',html:'<b>Accenti corretti in automatico</b>: '+p.acc.map(function(x){return h(x.from)+' → <b>'+h(x.to)+'</b>';}).join(', ')});
     g.forEach(function(sl,k){
       const fp=fitProblem(slideFitInfo(sl)),first=sl[0][0],last=sl[sl.length-1][0],ref=p.book+' '+p.chap+':'+first+(sl.length>1?'-'+last:'');
       if(fp)state.nFit++;
@@ -88,7 +89,7 @@ function render(){
       slides+=slideMarkup(sl,p.label,rl,'button',k);
       state.flat.push({sl:sl,label:p.label,pid:p.pid,p:p});
     });
-    nslide+=g.length;nWarn+=notes.length;
+    nslide+=g.length;nWarn+=notes.filter(function(n){return n.k!=='a';}).length;
     const c={label:p.label,verses:p.verses.length,slides:g.length,notes:notes,slidesHtml:slides,sepBefore:ip>0,sepOn:sepOn,edited:!!p.ov};
     const sig=hash(rl.corto+'|'+rl.max+'|'+(ip>0?1:0)+(sepOn?1:0)+'|'+JSON.stringify(p.verses)+'|'+JSON.stringify(notes)+'|'+JSON.stringify(p.ov||{}));
     const pk=p.label;occ[pk]=(occ[pk]||0)+1;

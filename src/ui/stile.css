@@ -437,6 +437,8 @@ body.dragging-sec,body.dragging-sec *{cursor:grabbing!important;user-select:none
 .cell{display:grid;align-content:start;gap:2px;padding:9px 12px;border-radius:11px;background:var(--surface-2);min-width:0;transition:background .25s}
 .cell.it{grid-template-columns:auto 1fr;column-gap:10px;align-items:center}
 .cell.it .no{grid-row:1;grid-column:1;align-self:start;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:var(--surface);box-shadow:var(--shadow-1);font-size:10.5px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
+.cell.it.split .no{width:auto;min-width:20px;padding:0 6px;border-radius:10px;justify-self:start}
+.cell.it .mtag{grid-column:2}
 .cell.it .cj{grid-column:2}
 .ln{display:flex;align-items:flex-start;gap:8px;width:100%;margin:0;padding:0;border:0;background:none;text-align:left;font:inherit;color:inherit;cursor:text;border-radius:6px}
 .ln .tx{flex:1;min-width:0}
@@ -522,6 +524,7 @@ dialog{border:0;padding:0;color:var(--ink)}
 .set-in input[type=text]:focus{outline:none;background:var(--surface);box-shadow:0 0 0 1px var(--accent),0 0 0 4px var(--accent-ring)}
 .row .sub{margin:0;font-size:12.5px;color:var(--muted)}
 .row .sub:empty{display:none}
+.switch small.sub{display:block;margin-top:2px}
 .set-t{font-size:14.5px}
 .cols{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;font-size:13.5px}
 .cols label{display:inline-flex;align-items:center;gap:8px}

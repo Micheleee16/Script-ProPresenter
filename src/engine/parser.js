@@ -153,10 +153,49 @@ function readMessage(raw){
         W('Testo non incluso nelle slide ('+lo.left+(lo.left===1?' parola':' parole')+'): '+shown+'. Se è parte di un versetto, togli la riga vuota o aggiungi il numero.');
       }
       pw.forEach(function(msg){warns.push({pid:id,ref:nome,msg:msg});});
-      out.push({pid:id,book:hd.b,chap:chap,verses:verses,label:lab});
+      // accenti scritti con l'apostrofo: si correggono sulle slide (dopo il controllo sul testo perso, che confronta con il messaggio)
+      const acc=[];
+      verses.forEach(function(v){const r=fixAccents(v[1]);if(r.changes.length){v[1]=r.text;r.changes.forEach(function(c){if(!acc.some(function(x){return x.from===c.from;}))acc.push({from:c.from,to:c.to});});}});
+      const pp={pid:id,book:hd.b,chap:chap,verses:verses,label:lab};
+      if(acc.length)pp.acc=acc;
+      out.push(pp);
     });
   });
   return {passages:out,warns:warns,errs:errs,ignored:ignored,check:{words:cw,left:cl}};
 }
 
 
+
+// ====================== accenti scritti con l'apostrofo ======================
+// "E'" → "È", "perche'" → "perché", "puo'" → "può". Solo l'apostrofo a fine parola (non "l'amore") e non le
+// parole che l'apostrofo ce l'hanno davvero ("po'", "di'", "va'"…). Una riga con una citazione tra apici
+// ('vieni') non si tocca: lì l'apostrofo finale chiude la citazione.
+const ACC_KEEP={po:1,mo:1,be:1,di:1,fa:1,da:1,sta:1,va:1,to:1,ca:1,de:1,co:1,pe:1,su:1,pu:1};
+const ACC_MAP={a:'à',e:'è',i:'ì',o:'ò',u:'ù',A:'À',E:'È',I:'Ì',O:'Ò',U:'Ù'};
+function accentWord(stem,v){
+  const low=(stem+v).toLowerCase();
+  if(ACC_KEEP[low])return null;
+  let acc=ACC_MAP[v];
+  // perché, poiché, affinché, né, sé, ventitré: la e è chiusa
+  if((v==='e'||v==='E')&&(/ch$/i.test(stem)||/^(n|s)$/i.test(stem)||/tr$/i.test(stem)))acc=v==='e'?'é':'É';
+  return stem+acc;
+}
+/**
+ * Corregge gli accenti scritti con l'apostrofo.
+ * @param {string} text
+ * @returns {{text:string, changes:Array<{from:string,to:string,at:number}>}} at = posizione nel testo di partenza
+ */
+function fixAccents(text){
+  const changes=[];
+  const out=String(text).split('\n').map(function(line,li,all){
+    if(/(^|[\s(«“"])['‘]\p{L}/u.test(line))return line;
+    const base=all.slice(0,li).reduce(function(n,l){return n+l.length+1;},0);
+    return line.replace(/(^|[^\p{L}'’])(\p{L}*?)([aeiouAEIOU])['’](?=$|[\s.,;:!?»”")\]…\-–—])/gu,function(m,pre,stem,v,off){
+      if(!stem&&!/[eE]/.test(v))return m;              // "a'" "o'" da sole: non sono parole accentate
+      const to=accentWord(stem,v);if(!to)return m;
+      changes.push({from:stem+v+m.slice(-1),to:to,at:base+off+pre.length});
+      return pre+to;
+    });
+  }).join('\n');
+  return {text:out,changes:changes};
+}

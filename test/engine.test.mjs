@@ -177,3 +177,14 @@ test('versetto senza numero: l\'errore dice dove si può scrivere il numero', ()
   const r2 = E.readMessage(raw.slice(0, w.at) + '17 ' + raw.slice(w.at));
   assert.equal(r2.errs[0].fix.n, 18);
 });
+
+test('accenti con l\'apostrofo: si correggono, ma non le elisioni, "po\'" e le citazioni', () => {
+  assert.equal(E.fixAccents("E' bello, perche' Gesu' e' qui").text, 'È bello, perché Gesù è qui');
+  assert.equal(E.fixAccents("un po' d'amore, l'anima, va' e di'").text, "un po' d'amore, l'anima, va' e di'");
+  assert.equal(E.fixAccents("disse: 'vieni'").text, "disse: 'vieni'");
+  assert.equal(E.fixAccents("ne' l'uno ne' l'altro").text, "né l'uno né l'altro");
+  const r = E.readMessage("Giovanni 3:16-17\n16 Perche' Dio ha amato il mondo. 17 E' Lui che salva.");
+  assert.equal(r.passages[0].verses[1][1], 'È Lui che salva.');
+  assert.deepEqual(r.passages[0].acc.map((x) => x.to), ['Perché', 'È']);
+  assert.equal(r.warns.length, 0);
+});
