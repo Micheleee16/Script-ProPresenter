@@ -156,7 +156,7 @@ function songSwap(){
   pushUndo();
   $('c-it').value=b;$('c-en').value=a;
   const si=$('src-it'),se=$('src-en'),ti=si.textContent,hi=si.hidden;
-  si.textContent=se.textContent;si.hidden=se.hidden;se.textContent=ti;se.hidden=hi;
+  si.textContent=se.textContent;si.hidden=se.hidden;se.textContent=ti;se.hidden=hi;si.title=si.textContent;se.title=ti;
   G.fix={it:G.fix.en||[],en:G.fix.it||[]};
   G.auto=(G.auto||[]).filter(function(x){return x.kind==='fix';}).map(function(x){return Object.assign({},x,{side:x.side==='it'?'en':'it'});});
   G.touched=false;G.order=null;G.extra={};state.editing=null;state.done=null;

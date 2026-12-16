@@ -6,7 +6,7 @@ function songSetSource(side,r){
   const box=$(side==='it'?'c-it':'c-en'),src=$('src-'+side);
   if(box.value.trim())pushUndo();
   box.value=r.text;state.editing=null;state.song.autoArm=true;
-  src.hidden=false;src.textContent=r.name;
+  src.hidden=false;src.textContent=r.name;src.title=r.name;
   state.song.auto=state.song.auto.filter(function(a){return !(a.kind==='fix'&&a.side===side);});
   state.song.fix[side]=(r.unknown||[]).slice();
   const left=songAutoFix(side);

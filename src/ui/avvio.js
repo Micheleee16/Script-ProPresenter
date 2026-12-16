@@ -86,7 +86,7 @@ function restoreDraft(d){
   const G=state.song;
   $('msg').value=d.msg||'';$('c-it').value=d.it||'';$('c-en').value=d.en||'';
   G.order=d.order||null;G.touched=!!d.touched;G.extra=d.extra||{};G.uid=d.uid||0;G.fix=d.fix||{it:[],en:[]};G.auto=d.auto||[];G.autoNo=d.autoNo||[];
-  [['it',d.srcIt],['en',d.srcEn]].forEach(function(a){if(a[1]){$('src-'+a[0]).hidden=false;$('src-'+a[0]).textContent=a[1];}});
+  [['it',d.srcIt],['en',d.srcEn]].forEach(function(a){if(a[1]){$('src-'+a[0]).hidden=false;$('src-'+a[0]).textContent=a[1];$('src-'+a[0]).title=a[1];}});
   if(d.nome){$('nome').value=d.nome;state.nameTouched=true;}
   const when=new Date(d.t).toLocaleString('it-IT',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
   const what=d.mode==='canzoni'?(d.title||'Canzone'):'Versetti';
