@@ -245,7 +245,7 @@ function songCardHtml(c){
   const notes=(c.notes.length?'<ul class="notes">'+c.notes.map(noteHtml).join('')+'</ul>':'')+(c.first?songFixInline(s):'');
   const cls=c.notes.some(function(n){return n.k==='e';})?' err':(c.notes.some(function(n){return n.k!=='a';})?' has-warn':'')+(c.first?'':' copy');
   const gap='<button type="button" class="gap-add" data-act="blank-after" aria-label="Aggiungi una slide vuota dopo «'+h(s.name)+'»" title="Aggiungi una slide vuota qui">'+ICON.plus+'<span>Slide vuota</span></button>';
-  return '<article class="pc song'+cls+(s.type==='blank'?' blank':'')+'" style="--sc:'+(SONG_COL[s.type]||'#9aa3ad')+'"><header class="pc-h"><h3>'+h(s.name)+'</h3><span class="meta">'+meta+'</span>'+acts+'</header>'+notes+body+'</article>'+gap;
+  return '<article class="pc song'+cls+(s.type==='blank'?' blank':'')+'" style="--sc:'+(SONG_COL[s.type]||'#9aa3ad')+'"><header class="pc-h"><span class="grip" title="Trascina per spostare" aria-hidden="true">'+ICON.grip+'</span><h3>'+h(s.name)+'</h3><span class="meta">'+meta+'</span>'+acts+'</header>'+notes+body+'</article>'+gap;
 }
 
 function renderSong(){

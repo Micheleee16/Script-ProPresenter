@@ -167,3 +167,13 @@ test('ogni abbreviazione indica un solo libro', () => {
   assert.equal(E.canonBook('Gn'), 'Genesi');
   assert.equal(E.canonBook('Giona'), 'Giona');
 });
+
+test('versetto senza numero: l\'errore dice dove si può scrivere il numero', () => {
+  const raw = 'Giovanni 3:16-18\n16 Perché Dio ha tanto amato il mondo. Infatti Dio. Chi crede.';
+  const r = E.readMessage(raw), f = r.errs[0].fix;
+  assert.equal(f.n, 17);
+  const w = f.words.find((x) => x.w === 'Infatti');
+  assert.equal(raw.slice(w.at, w.at + 7), 'Infatti');
+  const r2 = E.readMessage(raw.slice(0, w.at) + '17 ' + raw.slice(w.at));
+  assert.equal(r2.errs[0].fix.n, 18);
+});

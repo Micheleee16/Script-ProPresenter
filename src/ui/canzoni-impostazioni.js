@@ -65,7 +65,7 @@ function bindSongViews(){
   });
 }
 function bindSong(){
-  bindSongSettings();bindSongViews();
+  bindSongSettings();bindSongViews();bindSongDrag();
   let tm=null;
   ['c-it','c-en'].forEach(function(id){$(id).addEventListener('input',function(e){state.editing=null;if(e&&/^insertFrom(Paste|Drop)/.test(e.inputType||''))state.song.autoArm=true;const sd=id==='c-it'?'it':'en';if(!$(id).value.trim()){$('src-'+sd).hidden=true;}clearTimeout(tm);tm=setTimeout(analyzeSong,200);});});
   ['it','en'].forEach(function(sd){

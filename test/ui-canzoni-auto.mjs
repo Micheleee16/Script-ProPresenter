@@ -9,6 +9,18 @@ const b = await chromium.launch(); const pg = await b.newPage();
 const errori = []; const fail = (m) => errori.push(m);
 pg.on('pageerror', (e) => fail('pageerror: ' + e.message)); pg.on('console', (m) => m.type() === 'error' && fail('console: ' + m.text()));
 await pg.goto(url);
+
+// ---- versetti: numero mancante, si tocca la parola dove comincia
+await pg.fill('#msg', 'Giovanni 3:16-18\n16 Perché Dio ha tanto amato il mondo. Infatti Dio non ha mandato il Figlio. Chi crede in lui non è giudicato.');
+await pg.waitForSelector('#plist .vw');
+if (!/versetto 17/.test(await pg.locator('#plist .vnum').innerText())) fail('manca la domanda sul versetto 17');
+await pg.click('#plist .vw:text-is("Infatti")');
+await pg.waitForSelector('#plist .vnum-h:has-text("versetto 18")');
+await pg.click('#plist .vw:text-is("Chi")');
+await pg.waitForFunction(() => !document.querySelector('#plist .pc.err'));
+if (!(await pg.inputValue('#msg')).includes('mondo. 17 Infatti Dio non ha mandato il Figlio. 18 Chi crede')) fail('i numeri non sono stati scritti nel messaggio: ' + (await pg.inputValue('#msg')));
+await pg.click('#clear');
+
 await pg.click('#tab-canzoni');
 // come un "incolla": il testo arriva tutto insieme
 const incolla = (id, t) => pg.evaluate(([id, t]) => { const el = document.getElementById(id); el.value = t; el.dispatchEvent(new InputEvent('input', { inputType: 'insertFromPaste', bubbles: true })); }, [id, t]);
@@ -84,6 +96,24 @@ await pg.waitForFunction(() => document.getElementById('dlbtn').dataset.state ==
 if (!/controllato/.test(await pg.locator('#dlstatus').innerText())) fail('il file con la slide vuota non ha passato la rilettura: ' + (await pg.locator('#dlstatus').innerText()));
 await pg.click('#c-list .pc.blank >> button[data-act="del"]'); await attendi();
 if (await pg.locator('#c-list .pc.blank').count()) fail('la slide vuota non si toglie');
+
+// ---- trascinare una sezione
+await pg.click('#c-clear');
+await incolla('c-it', IT2); await incolla('c-en', EN2); await attendi();
+{
+  const g = await pg.locator('#c-list li >> nth=0 >> .grip').boundingBox();
+  await pg.mouse.move(g.x + 8, g.y + 8); await pg.mouse.down(); await attendi();
+  if (!(await pg.locator('#c-list.compact').count())) fail('durante il trascinamento le sezioni dovrebbero stringersi');
+  const last = await pg.locator('#c-list li >> nth=2').boundingBox();
+  for (let i = 1; i <= 8; i++) { await pg.mouse.move(g.x + 8, g.y + (last.y + last.height - g.y) * i / 8 + 10); await pg.waitForTimeout(30); }
+  await pg.mouse.up(); await attendi();
+  const n = await pg.evaluate(() => [...document.querySelectorAll('#c-list .pc h3')].map((h) => h.textContent).join('|'));
+  if (n !== 'Chorus|Tag|Verse 1') fail('trascinando Verse 1 in fondo, l\'ordine è ' + n);
+  if (await pg.locator('#c-list.compact').count()) fail('dopo il trascinamento le sezioni dovrebbero riaprirsi');
+  await pg.click('#c-undo'); await attendi();
+  const n2 = await pg.evaluate(() => [...document.querySelectorAll('#c-list .pc h3')].map((h) => h.textContent).join('|'));
+  if (n2 !== 'Verse 1|Chorus|Tag') fail('Annulla dopo il trascinamento: ' + n2);
+}
 
 // la bozza ricorda le divisioni automatiche
 await pg.click('#c-clear');

@@ -11,6 +11,7 @@ const ICON={
   check:svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
   warn:svg('<path d="M12 4l9 16H3z"/><path d="M12 10v4.5M12 17.4v.01"/>'),
   err:svg('<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5M12 15.8v.01"/>'),
+  grip:svg('<path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" stroke-width="3"/>'),
   plus:svg('<path d="M12 5v14M5 12h14"/>'),
   x:svg('<path d="M6 6l12 12M18 6L6 18"/>'),
   image:svg('<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10.5" r="1.6"/><path d="M4 17l4.5-4.5 3.5 3.5 3-3 5 4.5"/>'),

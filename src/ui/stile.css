@@ -359,6 +359,12 @@ mark.fxm{background:var(--warn-fill);color:#000;border-radius:4px;padding:0 2px}
 .ln.ro{cursor:default}
 .pairs.en-only .cell.it .tx{opacity:.85}
 .pc.err .notes{margin:0}
+.vnum{margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--fill)}
+.vnum-h{font-size:13.5px;margin:0 0 8px}
+.vnum-t{font-size:15px;line-height:1.9;margin:0}
+.vw0{color:var(--muted)}
+.vw{border:0;background:transparent;padding:1px 2px;margin:0 -2px;border-radius:6px;font:inherit;color:inherit;cursor:pointer;transition:background .15s,color .15s}
+.vw:hover,.vw:focus-visible{background:var(--accent);color:#fff}
 .pc.err .meta{color:var(--err);font-weight:600}
 .slides{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
 .ignored{font-size:13px;color:var(--muted);border-radius:var(--r-m);padding:2px 14px;background:var(--fill);margin-top:14px}
@@ -398,6 +404,17 @@ select:hover{background-color:var(--fill-2)}
 .order-sp{flex:1}
 #c-list{gap:10px}
 .pc.song .pc-h{align-items:center}
+.grip{display:grid;place-items:center;width:22px;height:28px;margin:0 -2px 0 -10px;border-radius:7px;color:var(--muted);cursor:grab;touch-action:none;opacity:.45;transition:opacity .2s,background .2s}
+.grip svg{width:16px;height:16px}
+.pc:hover .grip{opacity:1}.grip:hover{background:var(--fill)}
+body.dragging-sec,body.dragging-sec *{cursor:grabbing!important;user-select:none}
+#c-list.compact .pc.song{padding-top:10px;padding-bottom:10px}
+#c-list.compact .pc.song>:not(.pc-h){display:none}
+#c-list.compact .pc.song .pc-h{margin-bottom:0}
+#c-list.compact>li{padding-bottom:8px}
+#c-list.compact .gap-add{display:none}
+#c-list>li.dragging{z-index:2}
+#c-list>li.dragging .pc{box-shadow:0 18px 40px rgba(0,0,0,.22),0 0 0 2px var(--accent);transform:scale(1.015);transition:transform .2s,box-shadow .2s}
 .pc.song .pc-h h3::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--sc,var(--fill-3));margin-right:10px;vertical-align:2px;box-shadow:0 0 0 3px color-mix(in srgb,var(--sc,var(--fill-3)) 22%,transparent)}
 .pc.song.copy{background:transparent;box-shadow:inset 0 0 0 1px var(--sep);padding-bottom:12px}
 .pc.song.copy .pc-h{margin-bottom:4px}

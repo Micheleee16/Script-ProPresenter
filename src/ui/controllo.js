@@ -75,7 +75,7 @@ function render(){
   order.forEach(function(o){
     if(o.e){
       const ek='E|'+o.e.ref;occ[ek]=(occ[ek]||0)+1;
-      items.push({key:ek+'#'+occ[ek],sig:'E'+hash(o.e.msg),pid:o.pid,html:cardHtml({err:true,ref:o.e.ref,msg:o.e.msg})});
+      items.push({key:ek+'#'+occ[ek],sig:'E'+hash(o.e.msg+JSON.stringify(o.e.fix||0)),pid:o.pid,html:cardHtml({err:true,ref:o.e.ref,msg:o.e.msg,fix:o.e.fix})});
       return;
     }
     const p=o.p;p.ov=state.ov[ovKey(p)];

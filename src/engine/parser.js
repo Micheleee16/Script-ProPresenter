@@ -79,9 +79,10 @@ function readMessage(raw){
   raw=raw.replace(/\r/g,'').replace(/[\u200e\u200f\u202a-\u202e]/g,'');   // i file esportati da iPhone hanno segni invisibili
   let msgs=[],last=0;
   WA.lastIndex=0;
-  while((m=WA.exec(raw))){msgs.push(raw.slice(last,m.index));last=m.index+m[0].length;}
-  msgs.push(raw.slice(last));
-  msgs.forEach(function(t){
+  while((m=WA.exec(raw))){msgs.push({t:raw.slice(last,m.index),off:last});last=m.index+m[0].length;}
+  msgs.push({t:raw.slice(last),off:last});
+  msgs.forEach(function(mm){
+    const t=mm.t,off=mm.off;
     let heads=[],hre=new RegExp(HEADSRC,'gm'),h;
     while((h=hre.exec(t))){const b=canonBook(h[1]);if(b)heads.push({m:h,b:b,start:h.index,end:h.index+h[0].length});if(h[0].length===0)hre.lastIndex++;}
     if(!heads.length){if(t.trim())ignored.push(norm(t).slice(0,90));return;}
@@ -103,31 +104,45 @@ function readMessage(raw){
     });
     heads.forEach(function(hd,i){
       const id=pid++;
-      let body=t.slice(spans[i].from,spans[i].to);
-      if(preForLast!==null&&i===heads.length-1)body=preForLast;
+      let body=t.slice(spans[i].from,spans[i].to),at=off+spans[i].from;   // at = dove comincia body nel messaggio
+      if(preForLast!==null&&i===heads.length-1){body=preForLast;at=off;}
       const chap=parseInt(hd.m[2],10),chapOnly=hd.m[5]!==undefined;
       const first=chapOnly?/^\s*(\d{1,3})\s+/.exec(body):null;
       const s=chapOnly?parseInt(first[1],10):(hd.m[3]?parseInt(hd.m[3],10):1),e=hd.m[4]?parseInt(hd.m[4],10):null;
+      let bl=body.length;
       body=body.replace(/^[ \t]*[:.]+[ \t]*/,'');   // "Giovanni 6,35: «…»": i due punti dopo il riferimento non fanno parte del versetto
       body=body.replace(new RegExp('^\\s*'+s+'\\s+'),'');
+      at+=bl-body.length;
       let nome=hd.b+' '+chap+':'+s+(e&&e!==s?'-'+e:'');
       const pw=[];   // avvisi del passo: si registrano solo se il passo viene incluso, con il riferimento definitivo
       const W=function(msg){pw.push(msg);};
       if((preForLast!==null&&i===heads.length-1)||spans[i].after)W('Il riferimento è dopo il testo: ho usato il testo che lo precede.');
-      const E=function(msg){errs.push({pid:id,ref:nome,msg:msg});};
+      const E=function(msg,fix){const x={pid:id,ref:nome,msg:msg};if(fix)x.fix=fix;errs.push(x);};
       const starts=findStarts(body,s,e,W),verses=[];
+      let lastSpan=null;
       for(let j=0;j<starts.length;j++){
         let num=starts[j][0],st=starts[j][1],nxt=j+1<starts.length?starts[j+1][1]:body.length,txt=body.slice(st,nxt);
         if(j===starts.length-1){
           txt=txt.split(/\n[ \t]*\n/)[0];   // quello che segue una riga vuota non è del versetto: lo segnala il controllo sul testo perso
+          lastSpan={from:st,to:st+txt.length};
         }
         if(j>0)txt=txt.replace(new RegExp('^'+num+'\\s+'),'');
         verses.push([num,cleanText(txt)]);
       }
       const lastn=verses[verses.length-1][0];
+      // Dove può cominciare il versetto che manca: le parole dell'ultimo versetto letto, con la loro posizione nel messaggio.
+      // Chi corregge tocca la parola giusta e il numero viene scritto lì.
+      const fixFor=function(n){
+        const words=[],re=/\S+/g,seg=body.slice(lastSpan.from,lastSpan.to);let w,k=0;
+        while((w=re.exec(seg))){
+          if(k++===0&&lastSpan.from>0&&w[0]===String(verses[verses.length-1][0]))continue;   // il numero del versetto stesso
+          words.push({w:w[0],at:at+lastSpan.from+w.index});
+        }
+        return words.length>1?{n:n,words:words}:null;   // la prima parola è del versetto prima: non si può scegliere
+      };
       const lab=hd.b+' '+chap+':'+s+(lastn!==s?'-'+lastn:'');
-      if(e&&e>s&&verses.length===1){E('Mancano i numeri dei versetti: ne servono '+(e-s+1)+', dal '+s+' al '+e+'. Passo escluso. Testo: "'+verses[0][1].slice(0,60)+'"');return;}
-      if(e&&lastn<e){E('Trovati i versetti dal '+s+' al '+lastn+', ne servono fino al '+e+': controlla il numero davanti al versetto '+(lastn+1)+'. Passo escluso.');return;}
+      if(e&&e>s&&verses.length===1){E('Mancano i numeri dei versetti: ne servono '+(e-s+1)+', dal '+s+' al '+e+'. Passo escluso. Testo: "'+verses[0][1].slice(0,60)+'"',fixFor(s+1));return;}
+      if(e&&lastn<e){E('Trovati i versetti dal '+s+' al '+lastn+', ne servono fino al '+e+': controlla il numero davanti al versetto '+(lastn+1)+'. Passo escluso.',fixFor(lastn+1));return;}
       if(e&&lastn>e){nome=lab;W('Il riferimento dice fino al versetto '+e+', ma il testo continua fino al '+lastn+': ho incluso anche '+(lastn===e+1?'il versetto '+lastn:'i versetti '+(e+1)+'-'+lastn)+'. Se non servono, togli il testo dal messaggio.');}
       if(!e&&verses.length>1){nome=lab;if(!chapOnly)W('Il riferimento non indica l\'ultimo versetto: letti dal '+s+' al '+lastn+'.');}
       if(verses.some(function(v){return !v[1];})){E('Un versetto è vuoto. Passo escluso.');return;}

@@ -15,6 +15,9 @@ ProPresenter 7:
   scritta sulla sezione con «Annulla». Le lettere che un PDF non fa leggere si confermano dentro la sezione.
   Ogni sezione è un gruppo di ProPresenter (nome e colore); con «+ Slide vuota» si aggiunge una slide vuota
   (un gruppo grigio «Slide vuota») tra un gruppo e l'altro.
+  Le sezioni si spostano trascinandole dalla maniglia a sinistra del nome (o con le frecce).
+- Se nel messaggio manca il numero di un versetto, il passo mostra il testo: si tocca la parola dove comincia
+  quel versetto e il numero viene scritto nel messaggio.
 - Il messaggio dei versetti si può caricare anche da una chat esportata da WhatsApp (`.zip` o `.txt`, formati computer, iPhone e Android).
 - Tutto il testo delle slide (versetti, riferimenti, canzoni in italiano e in inglese) è in maiuscolo.
 - Si può caricare un carattere (`.ttf`, `.otf`, `.woff`): l'anteprima lo usa, e il suo nome viene scritto nella presentazione. Per vederlo in ProPresenter il carattere va installato anche su quel computer.

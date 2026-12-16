@@ -140,6 +140,18 @@ function bindRules(){
   $('reset').addEventListener('click',function(){['corto','max'].forEach(function(k){$(k).value=DEFAULTS[k];});saveRules();state.done=null;render();});
 }
 
+// Scrive "N " nel messaggio prima della parola scelta. Le posizioni vengono dal testo letto (senza \r e segni
+// invisibili): se il riquadro ne ha, si usa quel testo. Con insertText il browser può annullare con Cmd/Ctrl+Z.
+function insertVerseNumber(at,n){
+  const box=$('msg'),clean=box.value.replace(/\r/g,'').replace(/[\u200e\u200f\u202a-\u202e]/g,'');
+  if(box.value!==clean)box.value=clean;
+  if(!(at>=0&&at<=box.value.length))return;
+  box.focus();box.setSelectionRange(at,at);
+  let ok=false;try{ok=document.execCommand('insertText',false,n+' ');}catch(err){}
+  if(!ok||box.value.slice(at,at+String(n).length+1)!==n+' '){box.value=clean.slice(0,at)+n+' '+clean.slice(at);box.dispatchEvent(new Event('input',{bubbles:true}));}
+  box.blur();
+  toast('Aggiunto il numero '+n+' nel messaggio');
+}
 function bindOutput(){
   $('plist').addEventListener('click',function(e){
     const rs=e.target.closest?e.target.closest('.pc-reset'):null;
@@ -148,6 +160,8 @@ function bindOutput(){
       if(p){delete state.ov[ovKey(p)];state.done=null;render();}
       return;
     }
+    const vw=e.target.closest?e.target.closest('button.vw'):null;
+    if(vw){insertVerseNumber(parseInt(vw.getAttribute('data-at'),10),vw.getAttribute('data-n'));return;}
     const b=e.target.closest?e.target.closest('button.slide'):null;
     if(b)openViewer(parseInt(b.getAttribute('data-i'),10));
   });
