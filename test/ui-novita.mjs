@@ -103,23 +103,26 @@ if ((await nCard()) !== 20) fail('la bozza non ha riportato l\'ordine modificato
 await apri();
 await pg.fill('#c-vname', 'Mio sfondo.mov');
 if (!/del modello/.test(await pg.locator('#c-vinfo').innerText())) fail('manca la nota sul video senza durata');
-await pg.fill('#c-col-intro', '#ff0000');
+await pg.fill('#c-col-inst', '#ff0000');
 await chiudi();
 const bytes = await scarica();
 const top = E.parse(bytes), cues = {}; top.filter((x) => x.f === 13).forEach((x) => { cues[Buffer.from(E.path(x.v, 1, 1)).toString()] = x.v; });
 const g0 = E.parse(top.filter((x) => x.f === 12)[0].v);
 const vc = cues[Buffer.from(E.parse(g0.filter((y) => y.f === 2)[0].v)[0].v).toString()];
 if (Buffer.from(E.pick(vc, [[2, 0]])).toString() !== 'Mio sfondo.mov') fail('il nome del video non è nel file');
-const hdr = top.filter((x) => x.f === 12).map((x) => E.parse(E.parse(x.v)[0].v)).find((h) => { const n = h.find((y) => y.f === 2); return n && Buffer.from(n.v).toString() === 'Intro'; });
+const hdr = top.filter((x) => x.f === 12).map((x) => E.parse(E.parse(x.v)[0].v)).find((h) => { const n = h.find((y) => y.f === 2); return n && Buffer.from(n.v).toString() === 'Instrumental'; });
 const rgb = E.parse(hdr.find((y) => y.f === 3).v).map((x) => Math.round(Buffer.from(x.v).readFloatLE(0) * 255));
-if (rgb[0] !== 255 || rgb[1] !== 0 || rgb[2] !== 0) fail('il colore dell\'Intro non è rosso: ' + rgb);
+if (rgb[0] !== 255 || rgb[1] !== 0 || rgb[2] !== 0) fail('il colore di Instrumental non è rosso: ' + rgb);
+// prima lo sfondo, subito dopo le parole: l'Intro vuota all'inizio non c'è
+const gname = (i) => { const h = E.parse(E.parse(top.filter((x) => x.f === 12)[i].v)[0].v).find((y) => y.f === 2); return h ? Buffer.from(h.v).toString() : ''; };
+if (gname(1) !== 'Verse 1') fail('dopo lo sfondo dovrebbe venire Verse 1, viene ' + gname(1));
 // le impostazioni restano dopo il ricaricamento
 await attesa(300); await pg.reload(); await pg.waitForSelector('#c-list .pc');
 if ((await pg.inputValue('#c-vname')) !== 'Mio sfondo.mov') fail('il video scelto non è stato ricordato');
-if ((await pg.inputValue('#c-col-intro')) !== '#ff0000') fail('il colore scelto non è stato ricordato');
+if ((await pg.inputValue('#c-col-inst')) !== '#ff0000') fail('il colore scelto non è stato ricordato');
 await apri();
 await pg.click('#c-col-reset');
-if ((await pg.inputValue('#c-col-intro')) !== '#999999') fail('Ripristina i colori non funziona');
+if ((await pg.inputValue('#c-col-inst')) !== '#999999') fail('Ripristina i colori non funziona');
 await pg.fill('#c-vname', 'Sfondo 1.mov');
 await chiudi();
 

@@ -13,7 +13,7 @@ function checkItems(){
     const other=v.nWarn-v.nMis;
     if(other>0)add('warn',pl(other,'altro punto','altri punti')+' da guardare nell\'elenco');
     if(!v.nWarn&&!v.errors.length)add('ok','Righe italiane e inglesi in pari, nessun avviso');
-    add('info',$('c-video').checked?'Video di sfondo: '+($('c-vname').value||'senza nome'):'Nessun video di sfondo');
+    add('info','Prima slide: video di sfondo '+($('c-vname').value||'Sfondo 1.mov'));
     add('info','File: '+nome()+'.pro');
     return items;
   }

@@ -22,7 +22,7 @@ if (!(await pg.locator('#dlbtn').isDisabled())) fail('il pulsante dovrebbe esser
 // messaggio -> 2 passi, 2 slide
 await pg.fill('#msg', msg);
 await pg.waitForSelector('button.slide');
-const passi = await pg.locator('.pc').count(), slide = await pg.locator('button.slide').count();
+const passi = await pg.locator('#plist .pc').count(), slide = await pg.locator('button.slide').count();
 if (passi !== 2 || slide !== 2) fail(`attesi 2 passi e 2 slide, trovati ${passi} e ${slide}`);
 
 // riepilogo: una riga sola, niente avvisi per un messaggio pulito

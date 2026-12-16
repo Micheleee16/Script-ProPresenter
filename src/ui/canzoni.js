@@ -242,7 +242,7 @@ function autoBoxHtml(s,key,m,longs){
 }
 function songView(G){
   G.auto=G.auto||[];
-  let m=G.model,blocks=[],items=[],errors=[],slides=0,nWarn=0,nMis=0,misSig=[],seen={};
+  let m=G.model,blocks=[],items=[],errors=[],slides=0,nWarn=0,nMis=0,misSig=[],seen={},words=false;
   G.order.forEach(function(o,i){
     const s=m.secs[o.key],r=sectionSlides(s),notes=[],first=!seen[o.key]||o.key==='blank';seen[o.key]=1;
     const longs=oneRowSlides(r);
@@ -262,9 +262,15 @@ function songView(G){
       }
       });
     }
-    slides+=r.blank?1:r.slides.length;
-    blocks.push({key:o.key,name:s.name,type:s.type,blank:!!r.blank,slides:r.slides,error:r.error});
-    items.push({o:o,s:s,r:r,notes:notes,i:i,n:G.order.length,first:first});
+    // la prima slide è sempre lo sfondo e la seconda ha già le parole: le slide vuote prima delle parole non si mettono
+    const skip=!!r.blank&&!words;
+    if(!r.blank&&!r.error)words=true;
+    if(skip)notes.unshift({k:'a',html:'<b class="auto-h">Non sarà nella presentazione</b>Dopo lo sfondo vengono subito le parole: le slide vuote all\'inizio non si mettono.'});
+    else{
+      slides+=r.blank?1:r.slides.length;
+      blocks.push({key:o.key,name:s.name,type:s.type,blank:!!r.blank,slides:r.slides,error:r.error});
+    }
+    items.push({o:o,s:s,r:r,notes:notes,i:i,n:G.order.length,first:first,skip:skip});
   });
   let pend=0;
   Object.keys(m.secs).forEach(function(k){m.secs[k].it.concat(m.secs[k].en).forEach(function(l){if(FIX_MARK.test(l))pend++;});});
@@ -343,12 +349,12 @@ function songFixOne(side,i,val){
 function songCardHtml(c){
   const s=c.s,btn=function(act,label,icon,dis){return '<button type="button" class="ib" data-act="'+act+'" aria-label="'+label+': '+h(s.name)+'" title="'+label+'"'+(dis?' disabled':'')+'>'+icon+'</button>';};
   const acts='<span class="acts">'+btn('up','Sposta su',ICON.up,c.i===0)+btn('down','Sposta giù','<span class="flip">'+ICON.up+'</span>',c.i===c.n-1)+btn('dup','Duplica',ICON.copy,false)+btn('del','Elimina',ICON.trash,false)+'</span>';
-  const meta=c.r.blank?'slide vuota':(c.r.error?'da sistemare':pl(c.r.slides.length,'slide','slide'));
+  const meta=c.skip?'non inclusa':c.r.blank?'slide vuota':(c.r.error?'da sistemare':pl(c.r.slides.length,'slide','slide'));
   const body=c.r.blank?'':(c.first?(state.song.vista==='preview'?songPreviewHtml(s,c.r):songPairsHtml(s,c.r)):'<p class="same">Come la prima «'+h(s.name)+'»</p>');
   const notes=(c.notes.length?'<ul class="notes">'+c.notes.map(noteHtml).join('')+'</ul>':'')+(c.first?songFixInline(s):'');
   const cls=c.notes.some(function(n){return n.k==='e';})?' err':(c.notes.some(function(n){return n.k!=='a';})?' has-warn':'')+(c.first?'':' copy');
   const gap='<button type="button" class="gap-add" data-act="blank-after" aria-label="Aggiungi una slide vuota dopo «'+h(s.name)+'»" title="Aggiungi una slide vuota qui">'+ICON.plus+'<span>Slide vuota</span></button>';
-  return '<article class="pc song'+cls+(s.type==='blank'?' blank':'')+'" style="--sc:'+(SONG_COL[s.type]||'#9aa3ad')+'"><header class="pc-h"><span class="grip" title="Trascina per spostare" aria-hidden="true">'+ICON.grip+'</span><h3>'+h(s.name)+'</h3><span class="meta">'+meta+'</span>'+acts+'</header>'+notes+body+'</article>'+gap;
+  return '<article class="pc song'+cls+(s.type==='blank'?' blank':'')+(c.skip?' skipped':'')+'" style="--sc:'+(SONG_COL[s.type]||'#9aa3ad')+'"><header class="pc-h"><span class="grip" title="Trascina per spostare" aria-hidden="true">'+ICON.grip+'</span><h3>'+h(s.name)+'</h3><span class="meta">'+meta+'</span>'+acts+'</header>'+notes+body+'</article>'+gap;
 }
 
 function renderSong(){
@@ -357,17 +363,28 @@ function renderSong(){
   $('c-empty').hidden=!!m;$('c-review').hidden=!m;
   if(!m){
     reconcile($('c-list'),[],'c-');
-    $('c-count').textContent='';$('c-count').className='count';
+    $('c-count').textContent='';$('c-count').className='count';$('c-bgcard').hidden=true;
     G.view=null;state.counts={err:0,warn:0,slides:0,passages:0};renderDock();paintUndo();draftQueue();return;
   }
   const v=G.view=songView(G);
+  // la prima slide: lo sfondo (il video), sempre e solo lì
+  const bc=$('c-bgcard'),vn=$('c-vname').value.trim()||'Sfondo 1.mov',hasFrame=!!store('versi.videoFrame');
+  const bk=vn+'|'+hasFrame+'|'+G.vista;
+  if(bc._k!==bk){
+    bc._k=bk;
+    bc.className='pc song bgcard'+(G.vista==='preview'?'':' tbl');
+    bc.innerHTML='<header class="pc-h"><h3>Sfondo</h3><span class="meta">slide 1 · sempre la prima</span></header>'+
+      '<div class="sprev"><figure class="sp"><div class="sl vid"><span class="vname">'+h(vn)+'</span></div></figure></div>'+
+      (hasFrame?'':'<p class="bg-h">Per vedere il video qui, sceglilo in Impostazioni → Canzoni.</p>');
+  }
+  bc.hidden=false;
   itN=Object.keys(m.itInfo.lib).length;enN=Object.keys(m.enInfo.lib).length;
   $('c-count').textContent='IT '+pl(itN,'sezione','sezioni')+' · EN '+pl(enN,'sezione','sezioni');
   $('c-count').className='count '+(itN&&enN?'ok':'');
 
   // elenco delle sezioni
   const items=v.items.map(function(c,idx){
-    const sig=hash(JSON.stringify([c.s.name,c.s.it,c.s.en,c.r.error,c.notes,c.i,c.n,c.first,state.song.vista,state.song.fix,store('versi.punt'),c.r.slides,state.editing&&state.editing.key===c.s.key?state.editing:0]));
+    const sig=hash(JSON.stringify([c.s.name,c.s.it,c.s.en,c.r.error,c.notes,c.i,c.n,c.first,c.skip,state.song.vista,state.song.fix,store('versi.punt'),c.r.slides,state.editing&&state.editing.key===c.s.key?state.editing:0]));
     return {key:c.o.id,sig:sig,pid:idx,html:songCardHtml(c)};
   });
   reconcile($('c-list'),items,'c-');

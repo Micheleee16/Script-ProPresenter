@@ -166,8 +166,9 @@ await pg.evaluate(() => {
 });
 await pg.reload(); await pg.waitForSelector('#c-list .pc');
 await pg.click('#c-views [data-v="preview"]'); await pg.waitForSelector('#c-list .sprev .sl');
-if (!/url\(/.test(await pg.evaluate(() => getComputedStyle(document.querySelector('#c-list .sprev .sl')).backgroundImage))) fail('lo sfondo del video non si vede nell\'anteprima');
+if (!/url\(/.test(await pg.evaluate(() => getComputedStyle(document.querySelector('#c-bgcard .sl.vid')).backgroundImage))) fail('lo sfondo del video non si vede nell\'anteprima');
 if (await pg.locator('#c-vthumb').getAttribute('hidden') !== null) fail('nelle impostazioni manca il fotogramma del video');
+if (/url\(/.test(await pg.evaluate(() => getComputedStyle(document.querySelector('#c-list .sprev .sl')).backgroundImage))) fail('lo sfondo deve essere solo nella prima slide');
 await pg.click('#c-views [data-v="table"]');
 
 console.log({ errori });
