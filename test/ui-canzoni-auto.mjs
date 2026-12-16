@@ -129,6 +129,16 @@ await incolla('c-it', IT); await incolla('c-en', EN); await attendi(); await pg.
 await pg.reload(); await pg.waitForSelector('#c-list .pc');
 if (!(await pg.locator(card('Bridge') + ' >> .note.a').count())) fail('dopo il ricaricamento l\'avviso della divisione si è perso');
 
+// una bozza salvata prima della correzione automatica: le lettere si completano da sole anche lì
+await pg.evaluate(() => {
+  localStorage.setItem('versi.bozza', JSON.stringify({ v: 1, t: Date.now(), mode: 'canzoni', msg: '', it: 'Strofa\nEro ro{?2}o e legato\n', en: 'Verse\nI was bound and broken\n',
+    order: null, touched: false, extra: {}, uid: 0, fix: { it: [{ mark: '{?2}', suggest: 'tt', ctx: ['ro{?2}o'] }], en: [] }, nome: null, title: '' }));
+});
+await pg.reload(); await pg.waitForSelector('#c-list .pc'); await attendi();
+if (!(await pg.inputValue('#c-it')).includes('Ero rotto e legato')) fail('nella bozza ripresa le lettere non sono state completate: ' + (await pg.inputValue('#c-it')));
+if (await pg.locator('#c-list .fx-inline').count()) fail('nella bozza ripresa non dovrebbero restare conferme');
+if (!(await pg.locator('#c-list .auto-l').count())) fail('nella bozza ripresa manca l\'avviso');
+
 console.log({ errori });
 await b.close();
 if (errori.length) process.exit(1);

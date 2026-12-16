@@ -7,18 +7,24 @@ function songSetSource(side,r){
   if(box.value.trim())pushUndo();
   box.value=r.text;state.editing=null;state.song.autoArm=true;
   src.hidden=false;src.textContent=r.name;
-  // lettere del PDF che non si leggono: dove c'è una proposta si usa subito, e si annota (con Annulla)
-  const G=state.song,left=[];
-  G.auto=G.auto.filter(function(a){return !(a.kind==='fix'&&a.side===side);});
-  (r.unknown||[]).forEach(function(u){
+  state.song.auto=state.song.auto.filter(function(a){return !(a.kind==='fix'&&a.side===side);});
+  state.song.fix[side]=(r.unknown||[]).slice();
+  const left=songAutoFix(side);
+  analyzeSong();
+  if(left.length)setTimeout(function(){const el=qs('#c-list .fx-inline');if(el)el.scrollIntoView({behavior:reduced()?'auto':'smooth',block:'center'});},150);
+}
+// Lettere del PDF che non si leggono: dove c'è una proposta si usa subito, e si annota (con Annulla).
+// Vale anche per una bozza ripresa. Quelle rimesse con Annulla (manual) restano da confermare.
+function songAutoFix(side){
+  const G=state.song,box=sideBox(side),left=[];
+  (G.fix[side]||[]).forEach(function(u){
     const v=String(u.suggest||'').trim();
-    if(!v){left.push(u);return;}
+    if(!v||u.manual||box.value.indexOf(u.mark)<0){left.push(u);return;}
     box.value=box.value.split(u.mark).join(v);
     G.auto.push({kind:'fix',side:side,mark:u.mark,val:v,ctx:u.ctx.slice(),suggest:u.suggest});
   });
   G.fix[side]=left;
-  analyzeSong();
-  if(left.length)setTimeout(function(){const el=qs('#c-list .fx-inline');if(el)el.scrollIntoView({behavior:reduced()?'auto':'smooth',block:'center'});},150);
+  return left;
 }
 // più file insieme: si capisce quale è italiano e quale inglese
 function loadSongFiles(files,side){

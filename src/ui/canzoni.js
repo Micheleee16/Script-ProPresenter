@@ -97,7 +97,7 @@ function autoRevert(i){
     // si rimettono le lettere da confermare: la scheda chiede di nuovo
     const box=sideBox(a.side);pushUndo();
     fixWords(a).forEach(function(x){box.value=box.value.split(x.to).join(x.from);});
-    G.fix[a.side]=(G.fix[a.side]||[]).concat([{mark:a.mark,suggest:a.suggest,ctx:a.ctx}]);
+    G.fix[a.side]=(G.fix[a.side]||[]).concat([{mark:a.mark,suggest:a.suggest,ctx:a.ctx,manual:true}]);
     G.auto.splice(i,1);state.done=null;analyzeSong();toast('Lettere da confermare');return;
   }
   const box=sideBox(a.side),lang=a.side==='it'?'Italiano':'Inglese',key=libKey(a.side,a.key);
@@ -120,6 +120,7 @@ function autoRevert(i){
 function analyzeSong(){
   const G=state.song;
   state.done=null;
+  songAutoFix('it');songAutoFix('en');
   songFixRender('it');songFixRender('en');
   let itT=$('c-it').value,enT=$('c-en').value;
   $('c-wrap').classList.toggle('has-text',!!(itT.trim()||enT.trim()));
