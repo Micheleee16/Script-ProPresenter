@@ -17,29 +17,51 @@ function setVideoInfo(info){
   store('versi.videoFile',state.song.videoInfo?JSON.stringify(state.song.videoInfo):null);
   state.done=null;paintVideoInfo();renderDock();
 }
+// Durata, dimensioni e un fotogramma del video (per vedere lo sfondo nell'anteprima delle slide).
+// Un video che il browser non sa mostrare dà solo quello che riesce (o niente).
 function readVideoMeta(file){
   return new Promise(function(ok){
-    let v=document.createElement('video'),url=URL.createObjectURL(file),done=false;
+    let v=document.createElement('video'),url=URL.createObjectURL(file),done=false,meta=null;
     function fin(r){if(done)return;done=true;URL.revokeObjectURL(url);ok(r);}
-    v.preload='metadata';v.muted=true;
-    v.onloadedmetadata=function(){fin(isFinite(v.duration)&&v.videoWidth?{duration:v.duration,w:v.videoWidth,h:v.videoHeight}:null);};
-    v.onerror=function(){fin(null);};
-    setTimeout(function(){fin(null);},4000);
+    v.preload='auto';v.muted=true;v.playsInline=true;
+    v.onloadedmetadata=function(){
+      meta=isFinite(v.duration)&&v.videoWidth?{duration:v.duration,w:v.videoWidth,h:v.videoHeight}:null;
+      if(!meta){fin(null);return;}
+      try{v.currentTime=Math.min(1,v.duration*0.1);}catch(e){fin(meta);}
+    };
+    v.onseeked=function(){
+      try{
+        const W=640,c=document.createElement('canvas');c.width=W;c.height=Math.round(W*v.videoHeight/v.videoWidth);
+        c.getContext('2d').drawImage(v,0,0,c.width,c.height);
+        meta.frame=c.toDataURL('image/jpeg',0.72);
+      }catch(e){}
+      fin(meta);
+    };
+    v.onerror=function(){fin(meta);};
+    setTimeout(function(){fin(meta);},6000);
     v.src=url;
   });
+}
+// lo sfondo nell'anteprima delle slide delle canzoni
+function paintVideoFrame(){
+  const f=store('versi.videoFrame'),th=$('c-vthumb');
+  if(f){th.src=f;th.hidden=false;document.documentElement.style.setProperty('--vframe','url("'+f+'")');}
+  else{th.hidden=true;th.removeAttribute('src');document.documentElement.style.removeProperty('--vframe');}
 }
 function bindSongSettings(){
   const G=state.song;
   try{const vi=JSON.parse(store('versi.videoFile')||'null');if(vi&&vi.name){G.videoInfo=vi;$('c-vname').value=vi.name;}}catch(e){}
-  paintVideoInfo();
-  $('c-vname').addEventListener('input',function(){const n=$('c-vname').value.trim();setVideoInfo(n&&n!==VIDEO_STD?{name:n}:null);});
+  paintVideoInfo();paintVideoFrame();
+  $('c-vname').addEventListener('input',function(){const n=$('c-vname').value.trim();setVideoInfo(n&&n!==VIDEO_STD?{name:n}:null);store('versi.videoFrame',null);paintVideoFrame();});
   $('c-vfile').addEventListener('change',function(e){
     const f=e.target.files[0];e.target.value='';if(!f)return;
     const name=f.name.normalize('NFC');
     readVideoMeta(f).then(function(m){
       $('c-vname').value=name;
       setVideoInfo({name:name,duration:m?m.duration:0,w:m?m.w:0,h:m?m.h:0});
-      if(!m)toast('Durata del video non leggibile: uso il nome');
+      store('versi.videoFrame',m&&m.frame?m.frame:null);paintVideoFrame();
+      if(!m)toast('Il browser non riesce a leggere questo video: uso solo il nome');
+      else if(!m.frame)toast('Non riesco a vedere il video: l\'anteprima usa lo sfondo scuro');
     });
   });
   try{const cs=JSON.parse(store('versi.colori')||'null');if(cs)Object.keys(COL_DEF).forEach(function(k){if(/^#[0-9a-f]{6}$/i.test(cs[k]||''))$('c-col-'+k).value=cs[k];});}catch(e){}

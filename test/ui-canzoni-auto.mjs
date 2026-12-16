@@ -159,6 +159,17 @@ if (!(await pg.inputValue('#c-it')).includes('Ero rotto e legato')) fail('nella 
 if (await pg.locator('#c-list .fx-inline').count()) fail('nella bozza ripresa non dovrebbero restare conferme');
 if (!(await pg.locator('#c-list .auto-l').count())) fail('nella bozza ripresa manca l\'avviso');
 
+// lo sfondo (un fotogramma del video scelto) si vede nell'anteprima e nelle impostazioni
+await pg.evaluate(() => {
+  const c = document.createElement('canvas'); c.width = 16; c.height = 9; const x = c.getContext('2d'); x.fillStyle = '#c00'; x.fillRect(0, 0, 16, 9);
+  localStorage.setItem('versi.videoFrame', c.toDataURL('image/jpeg'));
+});
+await pg.reload(); await pg.waitForSelector('#c-list .pc');
+await pg.click('#c-views [data-v="preview"]'); await pg.waitForSelector('#c-list .sprev .sl');
+if (!/url\(/.test(await pg.evaluate(() => getComputedStyle(document.querySelector('#c-list .sprev .sl')).backgroundImage))) fail('lo sfondo del video non si vede nell\'anteprima');
+if (await pg.locator('#c-vthumb').getAttribute('hidden') !== null) fail('nelle impostazioni manca il fotogramma del video');
+await pg.click('#c-views [data-v="table"]');
+
 console.log({ errori });
 await b.close();
 if (errori.length) process.exit(1);
