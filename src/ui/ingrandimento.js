@@ -17,6 +17,8 @@ function showSlide(i,dir){
   i=Math.max(0,Math.min(n-1,i));
   const moved=i!==state.cur;state.cur=i;
   const it=state.view[i],vs=$('vslide');
+  if(state.vsong){showSongSlide(it,i,n);}
+  else{
   const nSlides=state.view.filter(function(x){return x.k!==undefined;}).length;
   if(it.sep){
     $('vtitle').textContent='Immagine tra i passi';
@@ -35,6 +37,7 @@ function showSlide(i,dir){
     const canPrev=!!prev&&prev.p===d.p,canNext=!!next&&next.p===d.p,canSplit=d.sl.length>1;
     $('v-pj').hidden=!canPrev;$('v-nj').hidden=!canNext;$('v-sp').hidden=!canSplit;
     $('vedit').hidden=!(canPrev||canNext||canSplit);
+  }
   }
   if(moved&&dir){vs.classList.remove('to-next','to-prev');void vs.offsetWidth;vs.classList.add(dir>0?'to-next':'to-prev');}
   $('vbar').style.width=((i+1)/n*100)+'%';
@@ -70,6 +73,7 @@ function bindEdit(){
 }
 function openViewer(i){
   const v=$('viewer');if(!v.showModal||viewerOpen)return;
+  state.vsong=false;v.classList.remove('song-v');
   v.classList.toggle('bg-on',!!state.img.bg);
   v.style.setProperty('--bgimg',state.img.bg?'url("'+state.img.bg.url+'")':'none');
   v.style.setProperty('--sepimg',state.img.sep?'url("'+state.img.sep.url+'")':'none');
@@ -104,3 +108,42 @@ function bindViewer(){
   },{passive:true});
 }
 
+
+// ---------- la canzone a schermo intero ----------
+// Nell'ordine vero della presentazione: prima lo sfondo (sempre e solo la prima), poi le slide con le parole
+// (sotto l'italiano, l'inglese delle note) e le slide vuote tra un gruppo e l'altro.
+function songViewList(){
+  const v=state.song.view,out=[{bg:true}];
+  if(!v)return out;
+  v.blocks.forEach(function(b){
+    if(b.blank){out.push({blank:true,name:b.name});return;}
+    b.slides.forEach(function(sl,j){out.push({sl:sl,name:b.name,j:j,n:b.slides.length});});
+  });
+  return out;
+}
+function showSongSlide(it,i,n){
+  const vs=$('vslide');
+  $('vedit').hidden=true;$('vnote').textContent='';
+  $('vinfo').textContent='Slide '+(i+1)+' di '+n;
+  if(it.bg){
+    const vn=$('c-vname').value.trim()||'Sfondo 1.mov';
+    $('vtitle').textContent='Sfondo';
+    vs.innerHTML='<div class="slide sl vid" role="img" aria-label="Sfondo: '+h(vn)+'"><span class="vname">'+h(vn)+'</span></div>';
+    $('vinfo').textContent='Slide 1 di '+n+' · sempre la prima';
+  }else if(it.blank){
+    $('vtitle').textContent=it.name;
+    vs.innerHTML='<div class="slide sl" role="img" aria-label="Slide vuota"></div>';
+  }else{
+    const sl=it.sl,rows=fitLines(sl.it[0]);
+    $('vtitle').textContent=it.name+(it.n>1?' · '+(it.j+1)+'/'+it.n:'');
+    vs.innerHTML='<div class="slide sl"><span class="sl-it">'+h(upper(sl.it[0]))+'</span><span class="sl-en">'+h(upper(sl.en.join(' / ')))+'</span></div>';
+    if(rows>1)$('vnote').textContent='Attenzione: la riga non entra in un rigo.';
+  }
+}
+function openSongViewer(i){
+  const v=$('viewer');if(!v.showModal||viewerOpen||!state.song.view)return;
+  state.vsong=true;v.classList.add('song-v');v.classList.remove('bg-on');
+  state.view=songViewList();state.cur=-1;showSlide(i||0,0);
+  v.showModal();viewerOpen=true;
+  requestAnimationFrame(function(){requestAnimationFrame(function(){v.classList.add('show');});});
+}

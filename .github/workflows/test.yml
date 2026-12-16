@@ -28,3 +28,5 @@ jobs:
           node test/ui-accessibilita.mjs
           node test/ui-axe.mjs
           node test/ui-carattere.mjs
+          node test/ui-canzoni-auto.mjs
+          node test/ui-canzoni-web.mjs

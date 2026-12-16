@@ -19,6 +19,13 @@ ProPresenter 7:
   parole (per esempio un'Intro vuota) non vengono messe. Scegliendo il file video se ne vede un fotogramma.
   Ogni slide di una canzone ha un solo rigo: una riga che andrebbe a capo diventa più slide, divisa in un
   punto naturale (mai dopo «la», «di», «il»…). Nelle impostazioni si può togliere la punteggiatura a fine riga.
+  I testi copiati da internet vanno bene così: «Rit.», «RIT:», «[Ritornello]», «Pre-Rit», «Str. 2» vengono letti
+  come sezioni, «(x2)» / «(2 volte)» / «(bis)» ripetono la riga o la sezione, e le righe che non si cantano
+  («Testo e musica di…», «Autori:», «Tonalità:», siti, copyright) vengono tolte; tutto è scritto in «Sistemato in
+  automatico» e nelle note.
+  Con «Guarda a schermo intero» (o toccando una slide dell'anteprima) si sfoglia la canzone nell'ordine vero:
+  lo sfondo, poi le slide con l'inglese sotto l'italiano, comprese le slide vuote.
+  Se un testo è nel riquadro della lingua sbagliata (o i due sono invertiti) appare «Scambia i testi».
 - Accenti scritti con l'apostrofo («E'», «perche'», «puo'») corretti da soli nelle canzoni e nei versetti,
   senza toccare «po'», «l'amore» o le citazioni tra apici; ogni correzione è scritta sulla scheda.
   Ogni sezione è un gruppo di ProPresenter (nome e colore); con «+ Slide vuota» si aggiunge una slide vuota

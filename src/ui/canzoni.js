@@ -130,6 +130,38 @@ function autoRevert(i){
   state.done=null;analyzeSong();toast('Divisione annullata');
 }
 
+// ---------- lingua nel riquadro sbagliato ----------
+// Si guarda che lingua c'è in ogni riquadro (servono un po' di parole); se l'italiano è nel riquadro inglese
+// (o il contrario) si propone di scambiarli. «Va bene così» vale finché i testi restano quelli.
+function boxLang(t){
+  const body=t.split('\n').filter(function(l){return !sectionHeader(l.trim());}).join('\n');
+  if((body.match(/[a-zà-ÿ']+/gi)||[]).length<8)return null;
+  return guessLang(body,'');
+}
+function swapPlan(itT,enT){
+  const a=itT.trim()?boxLang(itT):'',b=enT.trim()?boxLang(enT):'';
+  if(a==='en'&&b==='it')return {msg:'Sembra che i testi siano invertiti: l\'inglese è nel riquadro Italiano e l\'italiano nel riquadro Inglese.',btn:'Scambia i testi'};
+  if(a==='en'&&b==='')return {msg:'Il testo nel riquadro Italiano sembra in inglese.',btn:'Spostalo in Inglese'};
+  if(b==='it'&&a==='')return {msg:'Il testo nel riquadro Inglese sembra in italiano.',btn:'Spostalo in Italiano'};
+  return null;
+}
+function paintSwap(itT,enT){
+  const G=state.song,p=swapPlan(itT,enT),sig=hash(itT+'\u0001'+enT),bar=$('c-swap');
+  const show=!!p&&G.swapNo!==sig;
+  bar.hidden=!show;
+  if(show){$('c-swap-t').textContent=p.msg;$('c-swap-btn').textContent=p.btn;}
+}
+function songSwap(){
+  const G=state.song,a=$('c-it').value,b=$('c-en').value;
+  pushUndo();
+  $('c-it').value=b;$('c-en').value=a;
+  const si=$('src-it'),se=$('src-en'),ti=si.textContent,hi=si.hidden;
+  si.textContent=se.textContent;si.hidden=se.hidden;se.textContent=ti;se.hidden=hi;
+  G.fix={it:G.fix.en||[],en:G.fix.it||[]};
+  G.auto=(G.auto||[]).filter(function(x){return x.kind==='fix';}).map(function(x){return Object.assign({},x,{side:x.side==='it'?'en':'it'});});
+  G.touched=false;G.order=null;G.extra={};state.editing=null;state.done=null;
+  analyzeSong();toast('Testi scambiati');
+}
 function analyzeSong(){
   const G=state.song;
   state.done=null;
@@ -138,6 +170,7 @@ function analyzeSong(){
   songFixRender('it');songFixRender('en');
   let itT=$('c-it').value,enT=$('c-en').value;
   $('c-wrap').classList.toggle('has-text',!!(itT.trim()||enT.trim()));
+  paintSwap(itT,enT);
   if(!itT.trim()&&!enT.trim()){G.model=null;G.view=null;G.auto=[];renderSong();return;}
   let it=parseSongText(itT,'Italiano'),en=parseSongText(enT,'Inglese'),m=makeSong(it,en);
   const auto=autoSplitAll(m);
@@ -235,6 +268,14 @@ function autoBoxHtml(s,key,m,longs){
     rows.push('<li><div class="auto-what">Riga troppo lunga: divisa in '+x.parts.length+' slide</div>'+
       '<div class="auto-from">'+h(x.orig)+'</div><ol class="auto-to">'+x.parts.map(function(p){return '<li>'+h(p)+'</li>';}).join('')+'</ol></li>');
   });
+  // intestazioni scritte in altro modo e ripetizioni (testi copiati da internet)
+  [['it',m.itInfo&&m.itInfo.lib[s.itKey||key]],['en',m.enInfo&&m.enInfo.lib[key]]].forEach(function(x){
+    const L=x[1],lang=x[0]==='it'?'italiano':'inglese';if(!L)return;
+    (L.heads||[]).forEach(function(hd){rows.push('<li><div class="auto-what">Intestazione letta ('+lang+')</div><div class="auto-pair">«'+h(hd)+'» → '+h(s.name)+'</div></li>');});
+    (L.reps||[]).forEach(function(r){
+      rows.push('<li><div class="auto-what">Ripetizione ('+lang+')</div><div class="auto-pair">'+(r.sec?'«'+h(r.raw)+'»: la sezione si ripete '+r.n+' volte':'«'+h(r.raw)+'»: la riga va su '+r.n+' slide')+'</div></li>');
+    });
+  });
   (m.paired||[]).forEach(function(pp){
     if(pp.key===key)rows.push('<li><div class="auto-what">Sezione abbinata</div><div class="auto-pair">Inglese «'+h(pp.enName)+'» con italiano «'+h(pp.itName)+'»</div></li>');
   });
@@ -279,6 +320,9 @@ function songView(G){
   if(m.chords.length)info.push(pl(m.chords.length,'riga di accordi tolta','righe di accordi tolte')+' ('+m.chords.filter(function(c,i,a){return a.indexOf(c)===i;}).slice(0,6).join(', ')+')');
   if(m.strays.length){nWarn++;info.push('Righe fuori da una sezione: "'+m.strays.slice(0,3).join('" · "')+'"');}
   m.warns.forEach(function(w){nWarn++;info.push(w);});
+  [['italiano',m.itInfo],['inglese',m.enInfo]].forEach(function(x){
+    if(x[1]&&x[1].junk&&x[1].junk.length)info.push('Righe tolte dal testo '+x[0]+' (non sono da cantare): "'+x[1].junk.slice(0,4).join('" · "')+'"'+(x[1].junk.length>4?' …':''));
+  });
   (m.unusedIt||[]).forEach(function(n){nWarn++;info.push('Sezione italiana «'+n+'» non usata: nel testo inglese non c\'è (comanda l\'inglese). Puoi aggiungerla dall\'elenco.');});
   return {items:items,blocks:blocks,errors:errors,slides:slides,nWarn:nWarn,nMis:nMis,misSig:misSig.join('|'),info:info};
 }

@@ -142,6 +142,18 @@ function bindSong(){
   $('c-ord-en').addEventListener('click',function(){const G=state.song;pushUndo();G.touched=false;G.order=null;state.done=null;analyzeSong();});
   $('c-ord-hd').addEventListener('click',songOrderFromHeader);
   $('c-sum-go').addEventListener('click',songFirstProblem);
+  $('c-swap-btn').addEventListener('click',songSwap);
+  $('c-swap-no').addEventListener('click',function(){state.song.swapNo=hash($('c-it').value+'\u0001'+$('c-en').value);$('c-swap').hidden=true;});
+  $('c-play').addEventListener('click',function(){openSongViewer(0);});
+  $('c-bgcard').addEventListener('click',function(e){if(e.target.closest('.sl'))openSongViewer(0);});
+  // tocco su una slide dell'anteprima: si apre lì
+  $('c-list').addEventListener('click',function(e){
+    const f=e.target.closest?e.target.closest('.sprev .sp'):null;if(!f)return;
+    const card=f.closest('.pc'),name=qs('h3',card).textContent,j=Array.prototype.indexOf.call(f.parentNode.children,f);
+    const list=songViewList();let at=0;
+    list.some(function(x,i){if(x.sl&&x.name===name&&x.j===j){at=i;return true;}return false;});
+    openSongViewer(at);
+  });
   $('c-punt').checked=store('versi.punt')==='1';
   $('c-punt').addEventListener('change',function(){store('versi.punt',$('c-punt').checked?'1':'0');state.done=null;renderSong();});
 }

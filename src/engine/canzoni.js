@@ -65,8 +65,28 @@ function sameLines(a,b){
  * @param {string} raw testo incollato o letto da file
  * @param {string} lang 'it' o 'en'
  */
+// ---------- testi copiati da internet ----------
+// Le intestazioni si trovano scritte in tanti modi: "Rit.", "RIT:", "[Ritornello]", "(Chorus)", "Pre-Rit.",
+// "Chorus 2x", "Rit. (x2)", "Bridge (bis)". Si riportano alla forma che sectionHeader conosce.
+const REP_RE=/\(\s*(?:[x×]\s*(\d+)|(\d+)\s*[x×]|(\d+)\s*(?:volte|v\.?)|(bis))\s*\)|(?:^|\s)(?:[x×](\d+)|(\d+)[x×])$/i;
+function repCount(m){return m[4]?2:parseInt(m[1]||m[2]||m[3]||m[5]||m[6],10);}
+function normHeadLine(l){
+  let t=l.trim(),inner=t.match(/^[\[(](.+)[\])]\s*[:.]?$/);
+  if(inner)t=inner[1].trim();
+  const rm=t.match(REP_RE);let n=1;
+  if(rm){n=repCount(rm);t=t.slice(0,rm.index).trim();}
+  t=t.replace(/[:.]+$/,'').trim()
+    .replace(/^pre[\s.-]*rit(?:ornello)?\.?$/i,'preritornello')
+    .replace(/^rit(?:\.|$)\s*(\d*)$/i,function(m0,d){return 'ritornello'+(d?' '+d:'');})
+    .replace(/^str\.?\s*(\d+)$/i,'strofa $1');
+  return n>1?t+' ×'+n:t;
+}
+// righe che non sono del testo cantato (autori, accordi, siti…)
+const JUNK_RE=/^(?:autor[ei]\s*:|written\s+by\b|words\s+and\s+music\b|copyright\b|©|\(c\)\s|ccli\b|tonalit[aà]\s*:|capo\s*\d|\d*\s*bpm\b|https?:\/\/|www\.|accordi\s*:|chords\s*:|traduzione\s*:|(?:testo|parole|musica)(?:\s+e\s+musica)?\s*:)/i;
+// "Testo e musica di Mario Rossi", "Musica di Luca": "di" seguito da un nome (maiuscola), non "Parole di vita"
+function isJunkLine(l){return l.length<90&&(JUNK_RE.test(l)||/^(?:testo|parole|musica)(?:\s+e\s+musica)?\s+di\s+\p{Lu}/iu.test(l)&&/\sdi\s+\p{Lu}/u.test(l));}
 function parseSongText(raw,lang){
-  let title='',arr=null,occ=[],cur=null,chords=[],strays=[],warns=[];
+  let title='',arr=null,occ=[],cur=null,chords=[],strays=[],warns=[],junk=[];
   // una riga con l'ordine può andare a capo (succede nei PDF): "… B×2," e poi "Outro×2"
   const rows=raw.replace(/\r/g,'').split('\n').map(function(t,i){return {t:t.replace(/\u00a0/g,' ').trim(),idx:i};});
   for(let r=0;r<rows.length-1;r++){
@@ -80,25 +100,42 @@ function parseSongText(raw,lang){
     if(/^\d{1,3}$/.test(l))return;                         // numero di pagina
     const a=arrangementOf(l);
     if(a){if(!arr)arr=a;if(!title&&a.prefix)title=cleanTitle(a.prefix);return;}
+    if(isJunkLine(l)){junk.push(l);return;}
+    let h=sectionHeader(l),hr=null;
+    if(!h){const nl=normHeadLine(l);if(nl!==l){h=sectionHeader(nl);if(h)hr=l;}}
+    if(h){cur={type:h.type,n:h.n,key:h.key,name:h.name,count:h.count,lines:[],src:[],head:hr,reps:[]};occ.push(cur);return;}
     if(/^\[[^\]]*\]$/.test(l))return;                      // [VIVE WORSHIP]
-    const h=sectionHeader(l);
-    if(h){cur={type:h.type,n:h.n,key:h.key,name:h.name,count:h.count,lines:[],src:[]};occ.push(cur);return;}
+    // "(x2)" da solo dentro una sezione: la sezione si ripete
+    if(cur&&/^\(?\s*(?:[x×]\s*\d+|\d+\s*[x×]|\d+\s*volte|bis)\s*\)?$/i.test(l)){
+      const m0=l.match(/(\d+)/),n=m0?parseInt(m0[1],10):2;
+      if(n>1&&n<9){cur.count*=n;cur.reps.push({sec:true,n:n,raw:l});}
+      return;
+    }
     if(isChordLine(l)){chords.push(l);return;}
     if(!cur){if(!title)title=cleanTitle(l);else strays.push(l);return;}
+    // "Alleluia (x2)": la riga si ripete
+    const rm=l.match(REP_RE);
+    if(rm&&rm.index>0){
+      const n=repCount(rm),t=l.slice(0,rm.index).trim();
+      if(n>1&&n<9&&t){for(let k=0;k<n;k++){cur.lines.push(t);cur.src.push(idx);}cur.reps.push({line:t,n:n,raw:l});return;}
+    }
     cur.lines.push(l);cur.src.push(idx);
   });
   const lib={},order=[];
   occ.forEach(function(o){
     const s=lib[o.key];
-    if(!s)lib[o.key]={key:o.key,type:o.type,name:o.name,lines:o.lines.slice(),srcs:[o.src]};
+    if(!s)lib[o.key]={key:o.key,type:o.type,name:o.name,lines:o.lines.slice(),srcs:[o.src],heads:[],reps:[]};
     else if(o.lines.length){
       if(!s.lines.length){s.lines=o.lines.slice();s.srcs=[o.src];}
       else if(sameLines(s.lines,o.lines))s.srcs.push(o.src);
       else warns.push(lang+': "'+o.name+'" compare più volte con testo diverso. Uso la prima volta.');
     }
+    const L=lib[o.key];
+    if(o.head&&L.heads.indexOf(o.head)<0)L.heads.push(o.head);
+    o.reps.forEach(function(r){L.reps.push(r);});
     for(let r=0;r<o.count;r++)order.push(o.key);
   });
-  return {title:title,arrangement:arr,lib:lib,order:order,chords:chords,strays:strays,warns:warns};
+  return {title:title,arrangement:arr,lib:lib,order:order,chords:chords,strays:strays,warns:warns,junk:junk};
 }
 
 // ====================== abbinamento delle righe ======================

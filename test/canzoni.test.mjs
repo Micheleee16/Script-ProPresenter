@@ -350,3 +350,14 @@ test('sectionSlides: sezione solo inglese ha l\'inglese sulle slide, con avviso'
   assert.equal(r.error, null); assert.ok(r.enOnly); assert.match(r.note, /Manca l'italiano/);
   assert.deepEqual(r.slides.map((s) => s.it[0]), ['Bye now']);
 });
+
+test('testi da internet: Rit., [Ponte], (x2), (2 volte), righe degli autori', () => {
+  const t = 'Grande è il Signore\nTesto e musica di Mario Rossi\nTonalità: G\n\nStrofa 1:\nUno due\nParole di vita\n\nRit.\nAlleluia (x2)\nGloria a Te\n\n[Ponte]\nSanto santo\n(2 volte)\n\nRit. (x2)\n\nwww.testi.it';
+  const r = E.parseSongText(t, 'Italiano');
+  assert.deepEqual(r.order, ['verse1', 'chorus', 'bridge', 'bridge', 'chorus', 'chorus']);
+  assert.deepEqual(r.lib.chorus.lines, ['Alleluia', 'Alleluia', 'Gloria a Te']);
+  assert.deepEqual(r.lib.verse1.lines, ['Uno due', 'Parole di vita']);
+  assert.deepEqual(r.junk, ['Testo e musica di Mario Rossi', 'Tonalità: G', 'www.testi.it']);
+  assert.deepEqual(r.lib.chorus.heads, ['Rit.', 'Rit. (x2)']);
+  assert.equal(r.title, 'Grande è il Signore');
+});
