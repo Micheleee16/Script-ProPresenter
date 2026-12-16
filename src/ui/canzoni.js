@@ -21,7 +21,7 @@ function songPreviewHtml(s,r){
   let out='<div class="sprev">';
   r.slides.forEach(function(sl){
     const rows=fitLines(sl.it[0]),long=rows>1;
-    out+='<figure class="sp'+(long?' long':'')+'"><div class="sl"><span class="sl-it">'+h(upper(sl.it[0]))+'</span><span class="sl-lb">SONGS</span>'+(long?'<span class="sl-tag">Non entra in un rigo</span>':'')+'</div><figcaption>'+h(upper(sl.en.join(' / ')))+'</figcaption></figure>';
+    out+='<figure class="sp'+(long?' long':'')+'"><div class="sl"><span class="sl-it">'+h(upper(sl.it[0]))+'</span><span class="sl-en">'+h(upper(sl.en.join(' / ')))+'</span>'+(long?'<span class="sl-tag">Non entra in un rigo</span>':'')+'</div></figure>';
   });
   return out+'</div>';
 }

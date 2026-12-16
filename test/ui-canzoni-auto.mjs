@@ -142,7 +142,7 @@ await pg.click('label:has(#c-punt)');
 await pg.click('#set-close'); await pg.waitForFunction(() => !document.getElementById('settings').open);
 sl = await pg.locator('#c-list .sprev .sl-it').allInnerTexts();
 if (sl.join('|') !== 'È LUI IL RE|PERCHÉ CI AMA') fail('punteggiatura a fine riga non tolta: ' + sl.join('|'));
-const fc = await pg.locator('#c-list .sprev figcaption').allInnerTexts();
+const fc = await pg.locator('#c-list .sprev .sl-en').allInnerTexts();
 if (fc.join('|') !== 'HE IS THE KING|FOR HE LOVES US') fail('punteggiatura non tolta dalle note: ' + fc.join('|'));
 await pg.click('#gear'); await pg.waitForSelector('#settings.show'); await pg.waitForTimeout(450);
 await pg.click('label:has(#c-punt)');
