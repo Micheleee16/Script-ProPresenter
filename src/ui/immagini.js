@@ -57,6 +57,7 @@ function setImage(kind,file,quiet){
       state.done=null;uniqueNames();paintSlot('bg');paintSlot('sep');
       replay($('th-'+kind),'pop');
       remember(kind,state.img[kind]);
+      if(state.setCur)setCurrent(null);else paintSets();
       render();
     };
     img.onerror=function(){URL.revokeObjectURL(url);toast('Immagine non leggibile.');};
@@ -69,7 +70,7 @@ function restoreImages(){
       if(!v||state.img[k])return;
       const bytes=new Uint8Array(v.bytes),url=URL.createObjectURL(new Blob([bytes],{type:v.type||'image/png'}));
       state.img[k]={name:v.name,type:v.type,bytes:bytes,url:url,w:v.w,h:v.h,remembered:true};
-      uniqueNames();render();
+      uniqueNames();paintSets();render();
     }).catch(function(){});
   });
 }
@@ -79,6 +80,7 @@ function bindSlot(k){
   $('rm-'+k).addEventListener('click',function(){
     const im=state.img[k];if(im)URL.revokeObjectURL(im.url);
     state.img[k]=null;state.done=null;DB.del(k).catch(function(){});
+    if(state.setCur)setCurrent(null);else paintSets();
     render();
   });
   sl.addEventListener('dragenter',function(e){e.preventDefault();depth++;sl.classList.add('drag');});

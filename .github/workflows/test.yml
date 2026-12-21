@@ -30,3 +30,4 @@ jobs:
           node test/ui-carattere.mjs
           node test/ui-canzoni-auto.mjs
           node test/ui-canzoni-web.mjs
+          node test/ui-coppie.mjs

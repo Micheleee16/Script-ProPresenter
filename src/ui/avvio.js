@@ -181,7 +181,7 @@ function bindOutput(){
   $('nome').value=defaultName();loadRules();
   window.addEventListener('dragover',function(e){e.preventDefault();});
   window.addEventListener('drop',function(e){e.preventDefault();});
-  ['bg','sep'].forEach(bindSlot);
+  ['bg','sep'].forEach(bindSlot);bindSets();
   bindSettings();bindMessage();bindRules();bindFont();bindOutput();bindViewer();bindSong();bindModes();
   const topBar=$('top');
   function onScroll(){topBar.classList.toggle('scrolled',window.scrollY>4);}

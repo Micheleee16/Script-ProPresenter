@@ -131,6 +131,7 @@
         <header class="step-h big">
           <span class="step-n" aria-hidden="true"><b>2</b></span>
           <h2 id="h-rev">Slide</h2>
+          <label class="sets-q" id="sets-q" hidden><span>Immagini</span><select id="sets-sel"></select></label>
         </header>
 
         <div class="empty" id="empty">
@@ -221,6 +222,15 @@ Buono sei, buono sei</pre></div>
     <section class="grp" aria-labelledby="g-img">
       <h3 class="grp-t" id="g-img">Immagini dei versetti</h3>
       <div class="grp-c">
+        <div class="sets" id="sets">
+          <div class="sets-top"><b>Coppie salvate</b><button class="btn small" id="sets-save" type="button" disabled>Salva questa coppia</button></div>
+          <div class="sets-l" id="sets-l" role="group" aria-label="Coppie di immagini salvate"></div>
+          <div class="sets-new" id="sets-new" hidden>
+            <input id="sets-name" type="text" maxlength="40" placeholder="Nome, per esempio Domenica" aria-label="Nome della coppia" autocomplete="off">
+            <button class="btn small primary" id="sets-ok" type="button">Salva</button>
+            <button class="btn small ghost" id="sets-no" type="button">Annulla</button>
+          </div>
+        </div>
         <div class="img" id="slot-bg">
           <span class="thumb" id="th-bg"></span>
           <div class="img-tx"><b>Sfondo</b><span class="fn" id="fn-bg"></span></div>
@@ -238,7 +248,7 @@ Buono sei, buono sei</pre></div>
           </div>
         </div>
       </div>
-      <p class="grp-f">Puoi anche trascinarle qui. Restano salvate per la volta dopo. Meglio in formato 16:9.</p>
+      <p class="grp-f">Puoi anche trascinarle qui. Restano salvate per la volta dopo. Meglio in formato 16:9. Per ogni occasione (la domenica, un evento…) salva la coppia con un nome: la ritrovi qui e sopra le slide.</p>
     </section>
 
     <section class="grp" id="f-more" aria-labelledby="f-t">
