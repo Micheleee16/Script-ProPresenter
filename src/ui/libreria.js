@@ -3,10 +3,13 @@
 // di lato: prima il «+» per aggiungerne uno, poi quelli salvati dal più usato di recente al meno recente.
 // Stanno nel browser (IndexedDB), chiavi 'lib:bg', 'lib:sep', 'lib:font'.
 // state.lib[k] = [{id,name,type,bytes,w,h,used,url}]  (per i caratteri: family, postscript, style, face)
-const LIB_KINDS=['bg','sep','font'];
+// Dei video di sfondo delle canzoni si tengono solo nome, durata, dimensioni e un fotogramma (il file è troppo grande
+// e la presentazione lo richiama per nome).
+const LIB_KINDS=['bg','sep','font','video'];
 function libList(k){return (state.lib&&state.lib[k])||[];}
 function libSort(k){state.lib[k]=libList(k).slice().sort(function(a,b){return (b.used||0)-(a.used||0);});}
 function libSave(k){
+  if(k==='video')return DB.set('lib:video',libList(k).map(function(x){return {id:x.id,name:x.name,duration:x.duration,w:x.w,h:x.h,frame:x.frame,used:x.used};}));
   return DB.set('lib:'+k,libList(k).map(function(x){
     const o={id:x.id,name:x.name,type:x.type,bytes:x.bytes,w:x.w,h:x.h,used:x.used};
     if(k==='font'){o.family=x.family;o.postscript=x.postscript;o.style=x.style;}
@@ -14,6 +17,7 @@ function libSave(k){
   }));
 }
 function libItem(k,v){
+  if(k==='video')return {id:v.id||('v'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),name:v.name,duration:v.duration||0,w:v.w||0,h:v.h||0,frame:v.frame||null,url:v.frame||null,used:v.used||0};
   const bytes=new Uint8Array(v.bytes);
   const it={id:v.id||('i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),name:v.name,type:v.type||'image/png',bytes:bytes,w:v.w,h:v.h,used:v.used||0};
   if(k==='font'){
@@ -30,16 +34,25 @@ function sameBytes(a,b){
 }
 // che cosa è in uso in un riquadro, con il nome e i byte del file
 function libInUse(k){
+  if(k==='video'){
+    const i=state.song.videoInfo,n=$('c-vname').value.trim()||VIDEO_STD;
+    return {name:n,duration:i&&i.name===n?i.duration:0,w:i&&i.name===n?i.w:0,h:i&&i.name===n?i.h:0,frame:store('versi.videoFrame')||null};
+  }
   if(k==='font'){const f=state.font;return f?{name:f.fileName,bytes:f.bytes,family:f.family,postscript:f.postscript,style:f.style,type:'font'}:null;}
   return state.img[k];
 }
-function libFind(k,im){return im?libList(k).filter(function(x){return x.name===im.name&&sameBytes(x.bytes,im.bytes);})[0]||null:null;}
+function libFind(k,im){
+  if(k==='video')return im?libList(k).filter(function(x){return x.name===im.name;})[0]||null:null;
+  return im?libList(k).filter(function(x){return x.name===im.name&&sameBytes(x.bytes,im.bytes);})[0]||null:null;}
 // mette un file nella raccolta (se c'è già non lo ripete) e lo segna come appena usato
 function libAdd(k,im,touch){
   if(!state.lib||!im)return null;
   let it=libFind(k,im);
   if(!it){it=libItem(k,im);it.used=Date.now();state.lib[k]=[it].concat(libList(k));}
-  else if(touch!==false)it.used=Date.now();
+  else{
+    if(touch!==false)it.used=Date.now();
+    if(k==='video'&&(im.frame||im.duration)){it.frame=im.frame||it.frame;it.url=it.frame;it.duration=im.duration||it.duration;it.w=im.w||it.w;it.h=im.h||it.h;}
+  }
   libSort(k);libSave(k).catch(function(){});
   if(libOpen===k)paintLib(k);
   return it;
@@ -48,6 +61,13 @@ function libUse(k,id){
   const it=libList(k).filter(function(x){return x.id===id;})[0];if(!it)return;
   it.used=Date.now();libSort(k);libSave(k).catch(function(){});
   libClose();
+  if(k==='video'){
+    $('c-vname').value=it.name;$('c-bgcard')._k='';
+    setVideoInfo(it.name===VIDEO_STD?null:{name:it.name,duration:it.duration,w:it.w,h:it.h});
+    store('versi.videoFrame',it.frame||null);paintVideoFrame();
+    toast('Video di sfondo: '+it.name);
+    return;
+  }
   if(k==='font'){
     applyFontBytes(it.bytes,it.name,false).then(function(){DB.set('font',{name:it.name,bytes:it.bytes}).catch(function(){});})
       .catch(function(){toast('Non riesco a usare «'+it.name+'».');});
@@ -68,6 +88,7 @@ function libDel(k,id){
   paintLib(k);toast('Tolto da quelli salvati');
 }
 function libThumb(k,x){
+  if(k==='video')return x.frame?'<span class="lib-th" style="background-image:url(&quot;'+x.frame+'&quot;)"></span>':'<span class="lib-th vid">'+ICON.image+'</span>';
   if(k==='font')return '<span class="lib-th font" style="font-family:&quot;SPLib'+h(x.id)+'&quot;,sans-serif">Aa</span>';
   return '<span class="lib-th" style="background-image:url(&quot;'+x.url+'&quot;)"></span>';
 }
@@ -76,8 +97,9 @@ function paintLib(k){
   const box=$('lib-'+k);if(!box)return;
   // quello in uso c'è sempre nella fila, anche se era stato tolto
   const use=libInUse(k);if(use&&!libFind(k,use))libAdd(k,use,true);
-  const cur=libFind(k,use),list=libList(k),acc=k==='font'?'.ttf,.otf,.woff,.ttc,font/ttf,font/otf,font/woff':'image/*';
-  let o='<div class="lib-g"><label class="lib-i lib-add"><input class="sr" type="file" data-add="'+k+'" accept="'+acc+'"><span class="lib-th">'+ICON.plus+'</span><span class="lib-n">'+(k==='font'?'Carica nuovo':'Carica nuova')+'</span></label>';
+  let acc;const cur=libFind(k,use),list=libList(k);acc=k==='font'?'.ttf,.otf,.woff,.ttc,font/ttf,font/otf,font/woff':'image/*';
+  if(k==='video')acc='video/*,.mov,.mp4,.m4v';
+  let o='<div class="lib-g"><label class="lib-i lib-add"><input class="sr" type="file" data-add="'+k+'" accept="'+acc+'"><span class="lib-th">'+ICON.plus+'</span><span class="lib-n">'+(k==='font'||k==='video'?'Carica nuovo':'Carica nuova')+'</span></label>';
   list.forEach(function(x){
     const on=cur&&cur.id===x.id,lab=libLabel(k,x);
     o+='<div class="lib-i'+(on?' on':'')+'"><button type="button" class="lib-pick" data-id="'+h(x.id)+'" aria-pressed="'+!!on+'" aria-label="Usa '+h(lab)+'" title="'+h(x.name)+'">'+
@@ -85,7 +107,7 @@ function paintLib(k){
       '<button type="button" class="lib-del" data-del="'+h(x.id)+'" aria-label="Togli '+h(lab)+' da quelli salvati" title="Togli da quelli salvati">×</button></div>';
   });
   o+='</div>';
-  if(!list.length)o+='<p class="lib-empty">'+(k==='font'?'Nessun carattere salvato: caricane uno, resterà qui per le prossime volte.':'Nessuna immagine salvata: caricane una, resterà qui per le prossime volte.')+'</p>';
+  if(!list.length)o+='<p class="lib-empty">'+(k==='video'?'Nessun video salvato.':k==='font'?'Nessun carattere salvato: caricane uno, resterà qui per le prossime volte.':'Nessuna immagine salvata: caricane una, resterà qui per le prossime volte.')+'</p>';
   const sc=qs('.lib-g',box),left=sc?sc.scrollLeft:0;
   box.innerHTML=o;
   qs('.lib-g',box).scrollLeft=left;
@@ -136,7 +158,7 @@ function bindLib(){
   LIB_KINDS.forEach(function(k){
     qs('.chev',$('pick-'+k)).innerHTML=ICON.chev;
     $('pick-'+k).addEventListener('click',function(){libToggle(k);});
-    const th=$(k==='font'?'f-prev':'th-'+k);if(th)th.addEventListener('click',function(){libToggle(k);});
+    const th=$(k==='font'?'f-prev':k==='video'?'c-vthumb':'th-'+k);if(th)th.addEventListener('click',function(){libToggle(k);});
     const box=$('lib-'+k);
     box.addEventListener('click',function(e){
       const d=e.target.closest('[data-del]');if(d){libDel(k,d.getAttribute('data-del'));return;}
@@ -144,7 +166,7 @@ function bindLib(){
     });
     box.addEventListener('change',function(e){
       const inp=e.target.closest('[data-add]');if(!inp)return;
-      if(k==='font')setFontFile(inp.files[0]);else setImage(k,inp.files[0]);
+      if(k==='font')setFontFile(inp.files[0]);else if(k==='video')setVideoFile(inp.files[0]);else setImage(k,inp.files[0]);
       inp.value='';libClose();
     });
     box.addEventListener('keydown',function(e){

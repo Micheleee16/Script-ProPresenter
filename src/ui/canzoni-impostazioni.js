@@ -11,6 +11,8 @@ function paintVideoInfo(){
   if(name===VIDEO_STD)el.textContent='';
   else if(i&&i.duration>0)el.textContent='Durata '+i.duration.toFixed(1).replace('.',',')+' s · '+i.w+'×'+i.h;
   else el.textContent='Durata e dimensioni del modello: controlla in ProPresenter che parta.';
+  $('c-vpick').textContent=name===VIDEO_STD&&!i?'Scegli':'Cambia';
+  if(typeof libOpen!=='undefined'&&libOpen==='video')paintLib('video');
 }
 function setVideoInfo(info){
   state.song.videoInfo=info&&info.name&&info.name!==VIDEO_STD?info:null;
@@ -42,6 +44,18 @@ function readVideoMeta(file){
     v.src=url;
   });
 }
+function setVideoFile(f){
+  if(!f)return;
+  const name=f.name.normalize('NFC');
+  readVideoMeta(f).then(function(m){
+    $('c-vname').value=name;$('c-bgcard')._k='';
+    setVideoInfo({name:name,duration:m?m.duration:0,w:m?m.w:0,h:m?m.h:0});
+    store('versi.videoFrame',m&&m.frame?m.frame:null);paintVideoFrame();
+    libAdd('video',libInUse('video'));
+    if(!m)toast('Il browser non riesce a leggere questo video: uso solo il nome');
+    else if(!m.frame)toast('Non riesco a vedere il video: l\'anteprima usa lo sfondo scuro');
+  });
+}
 // lo sfondo nell'anteprima delle slide delle canzoni
 function paintVideoFrame(){
   if($('c-bgcard'))$('c-bgcard')._k='';if(state.song.model)renderSong();
@@ -54,17 +68,8 @@ function bindSongSettings(){
   try{const vi=JSON.parse(store('versi.videoFile')||'null');if(vi&&vi.name){G.videoInfo=vi;$('c-vname').value=vi.name;}}catch(e){}
   paintVideoInfo();paintVideoFrame();
   $('c-vname').addEventListener('input',function(){const n=$('c-vname').value.trim();$('c-bgcard')._k='';setVideoInfo(n&&n!==VIDEO_STD?{name:n}:null);store('versi.videoFrame',null);paintVideoFrame();});
-  $('c-vfile').addEventListener('change',function(e){
-    const f=e.target.files[0];e.target.value='';if(!f)return;
-    const name=f.name.normalize('NFC');
-    readVideoMeta(f).then(function(m){
-      $('c-vname').value=name;
-      setVideoInfo({name:name,duration:m?m.duration:0,w:m?m.w:0,h:m?m.h:0});
-      store('versi.videoFrame',m&&m.frame?m.frame:null);paintVideoFrame();
-      if(!m)toast('Il browser non riesce a leggere questo video: uso solo il nome');
-      else if(!m.frame)toast('Non riesco a vedere il video: l\'anteprima usa lo sfondo scuro');
-    });
-  });
+  $('c-vname').addEventListener('change',function(){libAdd('video',libInUse('video'));});
+  $('c-vfile').addEventListener('change',function(e){const f=e.target.files[0];e.target.value='';setVideoFile(f);});
   try{const cs=JSON.parse(store('versi.colori')||'null');if(cs)Object.keys(COL_DEF).forEach(function(k){if(/^#[0-9a-f]{6}$/i.test(cs[k]||''))$('c-col-'+k).value=cs[k];});}catch(e){}
   Object.keys(COL_DEF).forEach(function(k){$('c-col-'+k).addEventListener('input',function(){
     const o={};Object.keys(COL_DEF).forEach(function(j){o[j]=$('c-col-'+j).value;});store('versi.colori',JSON.stringify(o));state.done=null;renderDock();

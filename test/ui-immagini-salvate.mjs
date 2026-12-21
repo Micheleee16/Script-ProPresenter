@@ -72,6 +72,24 @@ await pg.click('#pick-font'); await attendi();
 if ((await ordine('font')).join('|') !== 'Carica nuovo|Erica One') fail('il carattere caricato deve restare salvato: ' + (await ordine('font')).join('|'));
 await pg.click('#lib-font .lib-pick'); await pg.waitForFunction(() => /Erica One/.test(document.getElementById('f-name').textContent), null, { timeout: 4000 }).catch(() => fail('scegliendo il carattere salvato non viene usato'));
 
+// video di sfondo delle canzoni: stessa fila (si salvano nome, durata e fotogramma, non il file)
+await pg.click('#set-close'); await pg.waitForTimeout(500);
+await pg.click('#tab-canzoni'); await apri();
+await pg.click('#pick-video'); await attendi();
+if ((await ordine('video')).join('|') !== 'Carica nuovo|Sfondo 1') fail('la fila dei video deve avere il + e il video del modello: ' + (await ordine('video')).join('|'));
+await pg.setInputFiles('#lib-video input[data-add]', { name: 'Sfondo Natale.mov', mimeType: 'video/quicktime', buffer: Buffer.from('non leggibile') });
+await pg.waitForFunction(() => document.getElementById('c-vname').value === 'Sfondo Natale.mov', null, { timeout: 8000 }).catch(() => fail('il video caricato dalla fila non è in uso'));
+await pg.fill('#c-vname', 'Sfondo Pasqua.mov'); await pg.press('#c-vname', 'Tab'); await attendi();
+await pg.click('#pick-video'); await attendi();
+if ((await ordine('video')).join('|') !== 'Carica nuovo|Sfondo Pasqua|Sfondo Natale|Sfondo 1') fail('ordine dei video sbagliato: ' + (await ordine('video')).join('|'));
+await pg.click('#lib-video .lib-pick:has-text("Sfondo Natale")'); await attendi();
+if (await pg.inputValue('#c-vname') !== 'Sfondo Natale.mov') fail('scegliendo un video salvato il nome non cambia');
+await pg.click('#pick-video'); await attendi();
+await pg.click('#lib-video .lib-pick:has-text("Sfondo 1")'); await attendi();
+if (await pg.inputValue('#c-vname') !== 'Sfondo 1.mov') fail('si deve poter tornare al video del modello');
+await pg.click('#set-close'); await pg.waitForTimeout(500);
+await pg.click('#tab-bibbia');
+
 // le coppie della versione 3.9 diventano immagini delle raccolte
 const idb = `const db=await new Promise((ok,ko)=>{const q=indexedDB.open('versi',1);q.onupgradeneeded=()=>q.result.createObjectStore('img');q.onsuccess=()=>ok(q.result);q.onerror=()=>ko(q.error);});
   const run=(m,f)=>new Promise((ok,ko)=>{const t=db.transaction('img',m),r=f(t.objectStore('img'));t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>ko(t.error);});

@@ -33,8 +33,9 @@ ProPresenter 7:
   Le sezioni si spostano trascinandole dalla maniglia a sinistra del nome (o con le frecce).
 - Se nel messaggio manca il numero di un versetto, il passo mostra il testo: si tocca la parola dove comincia
   quel versetto e il numero viene scritto nel messaggio.
-- Sfondi, immagini tra i passi e caratteri salvati: ogni file caricato resta nella raccolta del suo riquadro;
+- Sfondi, immagini tra i passi, caratteri e video di sfondo delle canzoni salvati: ogni file caricato resta nella raccolta del suo riquadro;
   «Scegli»/«Cambia» apre una fila che scorre di lato, con il «+» per primo e poi i salvati dal più usato di recente.
+  Dei video si salvano solo nome, durata, dimensioni e un fotogramma: il file resta in ProPresenter.
 - Il messaggio dei versetti si può caricare anche da una chat esportata da WhatsApp (`.zip` o `.txt`, formati computer, iPhone e Android).
 - Tutto il testo delle slide (versetti, riferimenti, canzoni in italiano e in inglese) è in maiuscolo.
 - Si può caricare un carattere (`.ttf`, `.otf`, `.woff`): l'anteprima lo usa, e il suo nome viene scritto nella presentazione. Per vederlo in ProPresenter il carattere va installato anche su quel computer.

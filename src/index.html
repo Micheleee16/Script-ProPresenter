@@ -273,10 +273,11 @@ Buono sei, buono sei</pre></div>
       <h3 class="grp-t" id="g-song">Canzoni</h3>
       <div class="grp-c">
         <label class="row switch"><span>Togli la punteggiatura a fine riga<small class="sub">Virgole, punti, punti e virgola e due punti alla fine delle righe non vanno sulle slide</small></span><input type="checkbox" id="c-punt"><span class="sw" aria-hidden="true"></span></label>
-        <div class="row stack">
+        <div class="row stack" id="slot-video">
           <label for="c-vname">Video di sfondo (sempre la prima slide)</label>
-          <div class="set-in"><input id="c-vname" type="text" value="Sfondo 1.mov" spellcheck="false" autocomplete="off"><label class="btn small file"><input class="sr" type="file" id="c-vfile" accept="video/*,.mov,.mp4,.m4v"><span>Scegli</span></label></div>
-<img class="vthumb" id="c-vthumb" alt="Fotogramma del video di sfondo" hidden>
+          <div class="set-in"><input id="c-vname" type="text" value="Sfondo 1.mov" spellcheck="false" autocomplete="off"><button class="btn small" id="pick-video" type="button" aria-expanded="false" aria-controls="lib-video"><span id="c-vpick">Scegli</span><span class="chev" aria-hidden="true"></span></button><input class="sr" type="file" id="c-vfile" accept="video/*,.mov,.mp4,.m4v" tabindex="-1" aria-label="Carica un video"></div>
+          <div class="lib" id="lib-video" hidden role="group" aria-label="Video di sfondo salvati"></div>
+          <img class="vthumb" id="c-vthumb" alt="Fotogramma del video di sfondo" hidden>
           <p class="sub" id="c-vinfo"></p>
         </div>
         <div class="row stack">

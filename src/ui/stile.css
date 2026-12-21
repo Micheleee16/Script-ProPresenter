@@ -561,6 +561,9 @@ dialog{border:0;padding:0;color:var(--ink)}
 .lib-i{position:relative;flex:0 0 136px;min-width:0;scroll-snap-align:start}
 .lib-pick,.lib-add{display:grid;gap:5px;width:100%;border:0;background:none;padding:0;text-align:left;color:var(--ink);font:inherit;cursor:pointer}
 .lib-th{display:grid;place-items:center;aspect-ratio:16/9;border-radius:9px;background:var(--fill) center/cover no-repeat;box-shadow:inset 0 0 0 1px var(--sep);transition:box-shadow .2s,transform .3s var(--spring)}
+.lib-th.vid{background:radial-gradient(120% 120% at 50% 0%,#3a3f47,#0b0c0e);color:rgba(255,255,255,.7)}
+.lib-th.vid .ic{width:26px;height:26px}
+#c-vthumb{cursor:pointer}
 .lib-th.font{background:radial-gradient(120% 120% at 50% 0%,var(--slide-a),var(--slide-b));color:#fff;font-size:30px;line-height:1}
 .lib-pick:hover .lib-th,.lib-add:hover .lib-th{transform:scale(1.03)}
 .lib-pick:focus-visible{outline:none}
@@ -577,7 +580,7 @@ dialog{border:0;padding:0;color:var(--ink)}
 .lib-i:hover .lib-del,.lib-del:focus-visible{opacity:1}
 @media (hover:none){.lib-del{opacity:1}}
 button.thumb,button.f-prev{border:0;padding:0;cursor:pointer}
-#pick-bg .chev,#pick-sep .chev,#pick-font .chev{display:inline-block;width:14px;height:14px;margin-left:4px;vertical-align:-2px;transition:transform .3s var(--spring)}
+#pick-bg .chev,#pick-sep .chev,#pick-font .chev,#pick-video .chev{display:inline-block;width:14px;height:14px;margin-left:4px;vertical-align:-2px;transition:transform .3s var(--spring)}
 .open .chev{transform:rotate(180deg)}
 .img{display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 12px 10px 14px;transition:background-color .3s var(--ease)}
 .img.drag{background:var(--accent-soft)}
