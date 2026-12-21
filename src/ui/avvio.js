@@ -181,7 +181,7 @@ function bindOutput(){
   $('nome').value=defaultName();loadRules();
   window.addEventListener('dragover',function(e){e.preventDefault();});
   window.addEventListener('drop',function(e){e.preventDefault();});
-  ['bg','sep'].forEach(bindSlot);bindSets();
+  ['bg','sep'].forEach(bindSlot);bindLib();
   bindSettings();bindMessage();bindRules();bindFont();bindOutput();bindViewer();bindSong();bindModes();
   const topBar=$('top');
   function onScroll(){topBar.classList.toggle('scrolled',window.scrollY>4);}
@@ -189,7 +189,7 @@ function bindOutput(){
   bindResume();
   const draft=draftLoad();
   if(draft)restoreDraft(draft);
-  analyze();restoreImages();restoreFont();
+  analyze();restoreImages();libLoad();restoreFont();
   const startMode=draft?draft.mode:store('versi.modo');
   if(startMode==='canzoni')setMode('canzoni');
   else if(!draft&&window.matchMedia&&window.matchMedia('(hover:hover)').matches)$('msg').focus();

@@ -32,12 +32,12 @@ function paintSlot(k){
     th.style.backgroundImage='url("'+im.url+'")';th.innerHTML='';
     const bad=Math.abs(im.w/im.h-16/9)>0.02;
     fn.textContent=im.name+' ('+im.w+'×'+im.h+')'+(im.remembered?'\nSalvata':'')+(bad?'\nNon è 16:9: può essere tagliata':'');
-    $('rm-'+k).hidden=false;$('lt-'+k).textContent='Cambia';
+    $('rm-'+k).hidden=false;$('lt-'+k).textContent='Cambia';if(libOpen===k)paintLib(k);
     sl.classList.add('filled');sl.classList.toggle('warn',bad);
   }else{
     th.style.backgroundImage='';th.innerHTML=ICON.image;
     fn.textContent=needed?MISSTXT[k]:EMPTYTXT[k];
-    $('rm-'+k).hidden=true;$('lt-'+k).textContent='Scegli';
+    $('rm-'+k).hidden=true;$('lt-'+k).textContent='Scegli';if(libOpen===k)paintLib(k);
     sl.classList.remove('filled');sl.classList.toggle('warn',needed);
   }
 }
@@ -57,7 +57,7 @@ function setImage(kind,file,quiet){
       state.done=null;uniqueNames();paintSlot('bg');paintSlot('sep');
       replay($('th-'+kind),'pop');
       remember(kind,state.img[kind]);
-      if(state.setCur)setCurrent(null);else paintSets();
+      libAdd(kind,state.img[kind]);
       render();
     };
     img.onerror=function(){URL.revokeObjectURL(url);toast('Immagine non leggibile.');};
@@ -70,17 +70,16 @@ function restoreImages(){
       if(!v||state.img[k])return;
       const bytes=new Uint8Array(v.bytes),url=URL.createObjectURL(new Blob([bytes],{type:v.type||'image/png'}));
       state.img[k]={name:v.name,type:v.type,bytes:bytes,url:url,w:v.w,h:v.h,remembered:true};
-      uniqueNames();paintSets();render();
+      uniqueNames();if(state.lib)libAdd(k,state.img[k]);render();
     }).catch(function(){});
   });
 }
 function bindSlot(k){
   let sl=$('slot-'+k),depth=0;
-  $('f-'+k).addEventListener('change',function(e){setImage(k,e.target.files[0]);e.target.value='';});
+  $('f-'+k).addEventListener('change',function(e){setImage(k,e.target.files[0]);e.target.value='';libClose();});
   $('rm-'+k).addEventListener('click',function(){
     const im=state.img[k];if(im)URL.revokeObjectURL(im.url);
     state.img[k]=null;state.done=null;DB.del(k).catch(function(){});
-    if(state.setCur)setCurrent(null);else paintSets();
     render();
   });
   sl.addEventListener('dragenter',function(e){e.preventDefault();depth++;sl.classList.add('drag');});

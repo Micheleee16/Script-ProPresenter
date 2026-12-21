@@ -131,7 +131,6 @@
         <header class="step-h big">
           <span class="step-n" aria-hidden="true"><b>2</b></span>
           <h2 id="h-rev">Slide</h2>
-          <label class="sets-q" id="sets-q" hidden><span>Immagini</span><select id="sets-sel"></select></label>
         </header>
 
         <div class="empty" id="empty">
@@ -222,33 +221,26 @@ Buono sei, buono sei</pre></div>
     <section class="grp" aria-labelledby="g-img">
       <h3 class="grp-t" id="g-img">Immagini dei versetti</h3>
       <div class="grp-c">
-        <div class="sets" id="sets">
-          <div class="sets-top"><b>Coppie salvate</b><button class="btn small" id="sets-save" type="button" disabled>Salva questa coppia</button></div>
-          <div class="sets-l" id="sets-l" role="group" aria-label="Coppie di immagini salvate"></div>
-          <div class="sets-new" id="sets-new" hidden>
-            <input id="sets-name" type="text" maxlength="40" placeholder="Nome, per esempio Domenica" aria-label="Nome della coppia" autocomplete="off">
-            <button class="btn small primary" id="sets-ok" type="button">Salva</button>
-            <button class="btn small ghost" id="sets-no" type="button">Annulla</button>
-          </div>
-        </div>
         <div class="img" id="slot-bg">
-          <span class="thumb" id="th-bg"></span>
+          <button class="thumb" id="th-bg" type="button" tabindex="-1" aria-label="Mostra gli sfondi salvati"></button>
           <div class="img-tx"><b>Sfondo</b><span class="fn" id="fn-bg"></span></div>
           <div class="img-act">
             <button class="ib" id="rm-bg" type="button" aria-label="Togli lo sfondo" hidden></button>
-            <label class="btn small"><input class="sr" type="file" id="f-bg" accept="image/*"><span id="lt-bg">Scegli</span></label>
+            <button class="btn small" id="pick-bg" type="button" aria-expanded="false" aria-controls="lib-bg"><span id="lt-bg">Scegli</span><span class="chev" aria-hidden="true"></span></button><input class="sr" type="file" id="f-bg" accept="image/*" tabindex="-1" aria-label="Carica un'immagine">
           </div>
+          <div class="lib" id="lib-bg" hidden role="group" aria-label="Immagini salvate: Sfondo"></div>
         </div>
         <div class="img" id="slot-sep">
-          <span class="thumb" id="th-sep"></span>
+          <button class="thumb" id="th-sep" type="button" tabindex="-1" aria-label="Mostra le immagini tra i passi salvate"></button>
           <div class="img-tx"><b>Tra un passo e l'altro</b><span class="fn" id="fn-sep"></span></div>
           <div class="img-act">
             <button class="ib" id="rm-sep" type="button" aria-label="Togli l'immagine tra i passi" hidden></button>
-            <label class="btn small"><input class="sr" type="file" id="f-sep" accept="image/*"><span id="lt-sep">Scegli</span></label>
+            <button class="btn small" id="pick-sep" type="button" aria-expanded="false" aria-controls="lib-sep"><span id="lt-sep">Scegli</span><span class="chev" aria-hidden="true"></span></button><input class="sr" type="file" id="f-sep" accept="image/*" tabindex="-1" aria-label="Carica un'immagine">
           </div>
+          <div class="lib" id="lib-sep" hidden role="group" aria-label="Immagini salvate: Tra un passo e l'altro"></div>
         </div>
       </div>
-      <p class="grp-f">Puoi anche trascinarle qui. Restano salvate per la volta dopo. Meglio in formato 16:9. Per ogni occasione (la domenica, un evento…) salva la coppia con un nome: la ritrovi qui e sopra le slide.</p>
+      <p class="grp-f">Puoi anche trascinarle qui. Restano salvate per la volta dopo. Meglio in formato 16:9. Ogni immagine caricata resta salvata: tocca «Scegli» o «Cambia» per vedere tutte quelle salvate e usare quella dell'occasione.</p>
     </section>
 
     <section class="grp" id="f-more" aria-labelledby="f-t">
