@@ -70,7 +70,7 @@ function restoreImages(){
       if(!v||state.img[k])return;
       const bytes=new Uint8Array(v.bytes),url=URL.createObjectURL(new Blob([bytes],{type:v.type||'image/png'}));
       state.img[k]={name:v.name,type:v.type,bytes:bytes,url:url,w:v.w,h:v.h,remembered:true};
-      uniqueNames();if(state.lib)libAdd(k,state.img[k]);render();
+      uniqueNames();libAdd(k,state.img[k],false);render();
     }).catch(function(){});
   });
 }

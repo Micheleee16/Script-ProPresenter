@@ -28,7 +28,13 @@ await pg.click('#pick-bg'); await attendi();
 if ((await pg.locator('#lib-bg .lib-pick').count()) !== 2) fail('nella raccolta degli sfondi dovrebbero esserci 2 immagini: ' + await pg.locator('#lib-bg').innerText());
 if (!(await pg.locator('#lib-bg .lib-i.on').innerText()).includes('Sfondo Natale')) fail('lo sfondo in uso non è segnato');
 if (await pg.locator('#lib-sep .lib-pick').count()) fail('le raccolte dello sfondo e dell\'immagine tra i passi devono essere separate');
+const ordine = (k) => pg.locator('#lib-' + k + ' .lib-n').allInnerTexts();
+if ((await ordine('bg')).join('|') !== 'Carica nuova|Sfondo Natale|Sfondo domenica') fail('ordine sbagliato (prima il +, poi la più recente): ' + (await ordine('bg')).join('|'));
+if (!(await pg.evaluate(() => { const g = document.querySelector('#lib-bg .lib-g'); return getComputedStyle(g).overflowX === 'auto' && getComputedStyle(g).display === 'flex'; }))) fail('la fila delle immagini deve scorrere di lato');
 await pg.click('#lib-bg .lib-pick:has-text("Sfondo domenica")'); await attendi();
+await pg.click('#pick-bg'); await attendi();
+if ((await ordine('bg')).join('|') !== 'Carica nuova|Sfondo domenica|Sfondo Natale') fail('dopo averla usata, «Sfondo domenica» deve venire subito dopo il +: ' + (await ordine('bg')).join('|'));
+await pg.click('#pick-bg'); await attendi();
 if (await nome('bg') !== 'Sfondo domenica.png') fail('scegliendo dalla tendina lo sfondo non cambia');
 if (await nome('sep') !== 'Stacco Natale.png') fail('cambiando lo sfondo l\'immagine tra i passi non deve cambiare');
 // l'immagine tolta dal riquadro resta nella raccolta
@@ -47,6 +53,24 @@ if ((await pg.locator('#lib-bg .lib-pick').count()) !== 1) fail('l\'immagine non
 await pg.click('#pick-sep'); await attendi();
 if (await pg.locator('#lib-bg').isVisible()) fail('si apre una tendina per volta');
 if (!(await pg.locator('#lib-sep .lib-i.on').innerText()).includes('Stacco Natale')) fail('l\'immagine tra i passi in uso non è nella sua raccolta');
+
+// lo sfondo in uso c'è sempre nella fila, anche se era stato tolto
+await pg.click('#pick-bg'); await attendi();
+await pg.click('#lib-bg .lib-pick:has-text("Sfondo domenica")'); await attendi();
+await pg.click('#pick-bg'); await attendi();
+await pg.click('#lib-bg .lib-del[aria-label*="Sfondo domenica"]'); await attendi();
+await pg.click('#pick-bg'); await pg.click('#pick-bg'); await attendi();
+if (!(await pg.locator('#lib-bg .lib-i.on').innerText().catch(() => '')).includes('Sfondo domenica')) fail('lo sfondo in uso deve comparire nella fila');
+
+// caratteri: stessa fila
+const FONT = fileURLToPath(new URL('./fixtures/EricaOne-Regular.ttf', import.meta.url));
+await pg.click('#pick-font'); await attendi();
+if ((await ordine('font')).join('|') !== 'Carica nuovo') fail('all\'inizio non ci sono caratteri salvati: ' + (await ordine('font')).join('|'));
+await pg.setInputFiles('#lib-font input[data-add]', FONT); await pg.waitForFunction(() => /Erica One/.test(document.getElementById('f-name').textContent));
+await pg.click('#f-rm'); await attendi();
+await pg.click('#pick-font'); await attendi();
+if ((await ordine('font')).join('|') !== 'Carica nuovo|Erica One') fail('il carattere caricato deve restare salvato: ' + (await ordine('font')).join('|'));
+await pg.click('#lib-font .lib-pick'); await pg.waitForFunction(() => /Erica One/.test(document.getElementById('f-name').textContent), null, { timeout: 4000 }).catch(() => fail('scegliendo il carattere salvato non viene usato'));
 
 // le coppie della versione 3.9 diventano immagini delle raccolte
 const idb = `const db=await new Promise((ok,ko)=>{const q=indexedDB.open('versi',1);q.onupgradeneeded=()=>q.result.createObjectStore('img');q.onsuccess=()=>ok(q.result);q.onerror=()=>ko(q.error);});

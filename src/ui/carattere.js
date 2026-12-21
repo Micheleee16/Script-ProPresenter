@@ -14,6 +14,7 @@ function paintFont(){
   $('f-name').textContent=f?f.family+(f.style&&!/^regular$/i.test(f.style)?' '+f.style:''):verseGeometry().font;
   $('f-name').title=f?f.fileName:'';
   $('f-rm').hidden=!f;$('f-pick').textContent=f?'Cambia':'Scegli';
+  if(typeof libOpen!=='undefined'&&libOpen==='font')paintLib('font');
   $('f-info').textContent=f
     ?'Nella presentazione il carattere si chiama "'+f.postscript+'": per vederlo in ProPresenter va installato anche su quel computer (su Mac: doppio clic sul file e "Installa"). Il grassetto delle canzoni si toglie: lo decide il file.'
     :'Tutto il testo delle slide è in maiuscolo. Se scegli un carattere, deve essere installato anche sul computer dove apri ProPresenter.';
@@ -45,6 +46,7 @@ function setFontFile(file){
     const bytes=new Uint8Array(ab);
     return applyFontBytes(bytes,file.name,false).then(function(){
       DB.set('font',{name:file.name,bytes:bytes}).catch(function(){});
+      libAdd('font',libInUse('font'));
     });
   }).catch(function(e){toast(file.name+': '+(e&&e.message||'carattere non leggibile'));});
 }
@@ -56,7 +58,7 @@ function clearFont(){
 function restoreFont(){
   DB.get('font').then(function(v){
     if(!v||state.font)return;
-    return applyFontBytes(new Uint8Array(v.bytes),v.name,true);
+    return applyFontBytes(new Uint8Array(v.bytes),v.name,true).then(function(){libAdd('font',libInUse('font'),false);});
   }).catch(function(){});
 }
 function bindFont(){

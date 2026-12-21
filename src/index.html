@@ -240,19 +240,20 @@ Buono sei, buono sei</pre></div>
           <div class="lib" id="lib-sep" hidden role="group" aria-label="Immagini salvate: Tra un passo e l'altro"></div>
         </div>
       </div>
-      <p class="grp-f">Puoi anche trascinarle qui. Restano salvate per la volta dopo. Meglio in formato 16:9. Ogni immagine caricata resta salvata: tocca «Scegli» o «Cambia» per vedere tutte quelle salvate e usare quella dell'occasione.</p>
+      <p class="grp-f">Puoi anche trascinarle qui. Restano salvate per la volta dopo. Meglio in formato 16:9. Ogni immagine caricata resta salvata: tocca «Cambia» per vedere tutte quelle salvate, dalla più usata di recente.</p>
     </section>
 
     <section class="grp" id="f-more" aria-labelledby="f-t">
       <h3 class="grp-t" id="f-t">Carattere delle slide</h3>
       <div class="grp-c">
-        <div class="row">
-          <span class="f-prev" id="f-prev" aria-hidden="true">Aa</span>
+        <div class="row" id="slot-font">
+          <button class="f-prev" id="f-prev" type="button" tabindex="-1" aria-label="Mostra i caratteri salvati">Aa</button>
           <output class="f-name" id="f-name" aria-labelledby="f-t"></output>
           <div class="img-act">
             <button class="ib" id="f-rm" type="button" aria-label="Torna al carattere del modello" hidden></button>
-            <label class="btn small file"><input class="sr" type="file" id="f-file" accept=".ttf,.otf,.woff,.ttc,font/ttf,font/otf,font/woff"><span id="f-pick">Scegli</span></label>
+            <button class="btn small" id="pick-font" type="button" aria-expanded="false" aria-controls="lib-font"><span id="f-pick">Scegli</span><span class="chev" aria-hidden="true"></span></button><input class="sr" type="file" id="f-file" accept=".ttf,.otf,.woff,.ttc,font/ttf,font/otf,font/woff" tabindex="-1" aria-label="Carica un carattere">
           </div>
+          <div class="lib" id="lib-font" hidden role="group" aria-label="Caratteri salvati"></div>
         </div>
       </div>
       <p class="grp-f" id="f-info"></p>
